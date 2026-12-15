@@ -13,7 +13,7 @@ const TEXTO_ESTADO = {
     ? 'Están bloqueados. Actívalos en Ajustes del teléfono > Apps > Control de mascotas > Notificaciones.'
     : 'El navegador los tiene bloqueados. Actívalos desde los permisos del sitio.',
   'no-soportado': 'Este navegador no admite avisos. En iPhone, primero agrega la app a la pantalla de inicio.',
-  'sin-configurar': 'Falta la clave VITE_VAPID_PUBLIC_KEY en .env.local',
+  'sin-configurar': 'Por ahora los avisos llegan en la app de Android. En la web los activaremos más adelante.',
 }
 
 export default function Ajustes() {
@@ -93,7 +93,7 @@ export default function Ajustes() {
             <label htmlFor="tema" className="row-title">Tema</label>
           </div>
           <select id="tema" className="select-pill" value={tema} onChange={cambiarTema}>
-            <option value="sistema">Como el teléfono</option>
+            <option value="sistema">{esNativo ? 'Como el teléfono' : 'Como el equipo'}</option>
             <option value="claro">Claro</option>
             <option value="oscuro">Oscuro</option>
           </select>
