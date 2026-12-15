@@ -5,6 +5,9 @@ import { esNativo } from './plataforma.js'
 import { supabase } from './supabase.js'
 
 const HORA_FECHAS = 10 // vacunas y tratamientos: 10:00
+// Canal con el sonido propio (android/app/src/main/res/raw/pop_up.mp3).
+// Android no deja cambiar el sonido de un canal ya creado: si cambias el audio, cambia también el id.
+const CANAL = 'recordatorios-pop'
 const REPETIR_BANO = 3 // si no se marca el baño, recuerda hasta 3 días seguidos
 
 // Android pide ids enteros de 32 bits
@@ -26,12 +29,44 @@ export async function activarNativo() {
   return 'activo'
 }
 
+// Android 12+: para que suene a la hora exacta hace falta el permiso "Alarmas y recordatorios"
+export async function estadoHoraExacta() {
+  try {
+    const { exact_alarm } = await LocalNotifications.checkExactNotificationSetting()
+    return exact_alarm
+  } catch {
+    return 'granted'
+  }
+}
+
+export async function pedirHoraExacta() {
+  const { exact_alarm } = await LocalNotifications.changeExactNotificationSetting()
+  await sincronizarAvisos()
+  return exact_alarm
+}
+
+let canalListo = false
+async function asegurarCanal() {
+  if (canalListo) return
+  await LocalNotifications.createChannel({
+    id: CANAL,
+    name: 'Recordatorios',
+    description: 'Vacunas, tratamientos, rutinas y recordatorios de tus mascotas',
+    importance: 5,
+    sound: 'pop_up.mp3',
+    vibration: true,
+    visibility: 1,
+  })
+  canalListo = true
+}
+
 export async function cancelarTodos() {
   const { notifications } = await LocalNotifications.getPending()
   if (notifications.length) await LocalNotifications.cancel({ notifications: notifications.map((n) => ({ id: n.id })) })
 }
 
 export async function avisoDePruebaNativo() {
+  await asegurarCanal()
   await LocalNotifications.schedule({
     notifications: [
       {
@@ -39,6 +74,8 @@ export async function avisoDePruebaNativo() {
         title: 'Así se verán tus avisos',
         body: 'Cuando le toque algo a tu perro te llegará uno como este.',
         schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
+        channelId: CANAL,
+        isExactNotification: false,
         extra: { url: '/ajustes' },
       },
     ],
@@ -62,11 +99,14 @@ export function sincronizarAvisos() {
 async function sincronizar() {
   if ((await estadoNativo()) !== 'activo') return
   const hoy = hoyISO()
-  const [pets, rutinas, vacunas, tratamientos] = await Promise.all([
+  await asegurarCanal()
+  const exacto = (await estadoHoraExacta()) === 'granted'
+  const [pets, rutinas, vacunas, tratamientos, recordatorios] = await Promise.all([
     supabase.from('pets').select('id, name'),
     supabase.from('routines').select('*').eq('active', true).eq('notify', true),
     supabase.from('vaccines').select('id, pet_id, name, applied_on, next_due_on'),
     supabase.from('treatments').select('id, pet_id, kind, name, started_on, next_due_on'),
+    supabase.from('reminders').select('id, pet_id, title, notes, remind_at').eq('done', false).gt('remind_at', new Date().toISOString()),
   ])
   if (pets.error) return
   const nombre = Object.fromEntries((pets.data ?? []).map((p) => [p.id, p.name]))
@@ -131,6 +171,24 @@ async function sincronizar() {
     const dia = aLas(t.next_due_on, HORA_FECHAS)
     if (antes > ahora) lista.push({ id: idDe(`${t.id}-3d`), title: `${perro}: ${t.name} en 3 días`, body: `Le toca el ${fechaCorta(t.next_due_on)}.`, schedule: { at: antes, allowWhileIdle: true }, extra: { url } })
     if (dia > ahora) lista.push({ id: idDe(`${t.id}-hoy`), title: `${perro} tiene ${que} pendiente`, body: `Le toca ${t.name}. Ábrela para anotarla.`, schedule: { at: dia, allowWhileIdle: true }, extra: { url } })
+  }
+
+  for (const r of recordatorios.data ?? []) {
+    const perro = nombre[r.pet_id] ?? 'Tu perro'
+    lista.push({
+      id: idDe(`${r.id}-rec`),
+      title: `${perro}: ${r.title}`,
+      body: r.notes || 'Tienes un recordatorio para ahora.',
+      schedule: { at: new Date(r.remind_at), allowWhileIdle: true },
+      extra: { url: `/mascotas/${r.pet_id}` },
+    })
+  }
+
+  // Mismo canal (sonido) para todos; hora exacta solo si el permiso está dado,
+  // así nunca abrimos la pantalla de ajustes del sistema sin que la persona lo pida.
+  for (const n of lista) {
+    n.channelId = CANAL
+    n.isExactNotification = exacto
   }
 
   await cancelarTodos()

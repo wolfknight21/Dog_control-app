@@ -346,3 +346,50 @@ export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
     </form>
   )
 }
+
+export function FormRecordatorio({ petId, onGuardado }) {
+  const manana = aISO(sumarDias(new Date(), 1))
+  const [titulo, setTitulo] = useState('')
+  const [fecha, setFecha] = useState(manana)
+  const [hora, setHora] = useState('09:00')
+  const [notas, setNotas] = useState('')
+  const { enviando, error, enviar } = useEnvio(onGuardado)
+  const [errorFecha, setErrorFecha] = useState('')
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const cuando = new Date(`${fecha}T${hora}:00`)
+        if (cuando <= new Date()) return setErrorFecha('Esa fecha y hora ya pasaron.')
+        setErrorFecha('')
+        enviar(async () => {
+          check(await supabase.from('reminders').insert({ pet_id: petId, title: titulo.trim(), notes: notas.trim() || null, remind_at: cuando.toISOString() }))
+          return `Te avisamos el ${fechaCorta(fecha)} a las ${hora}`
+        })
+      }}
+    >
+      <div className="field">
+        <label htmlFor="rec-titulo">¿Qué hay que recordar? *</label>
+        <input id="rec-titulo" className="input" required placeholder="Cita con la veterinaria, comprar croquetas…" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+      </div>
+      <div className="dos-col">
+        <div className="field">
+          <label htmlFor="rec-fecha">Día</label>
+          <input id="rec-fecha" className="input" type="date" required min={hoyISO()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="rec-hora">Hora</label>
+          <input id="rec-hora" className="input" type="time" required value={hora} onChange={(e) => setHora(e.target.value)} />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="rec-notas">Nota</label>
+        <input id="rec-notas" className="input" placeholder="Llevar el carné" value={notas} onChange={(e) => setNotas(e.target.value)} />
+      </div>
+      <MensajeError texto={errorFecha || error} />
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : '+ Crear recordatorio'}</button>
+    </form>
+  )
+}

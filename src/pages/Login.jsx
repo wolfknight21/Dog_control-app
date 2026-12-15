@@ -18,7 +18,7 @@ export default function Login() {
     const { data, error } =
       modo === 'entrar'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: esNativo ? {} : { emailRedirectTo: window.location.origin } })
+        : await supabase.auth.signUp({ email, password, options: esNativo ? {} : { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } })
     setEnviando(false)
     if (error) return setError(traducir(error.message))
     if (modo === 'registro' && !data.session) {

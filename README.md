@@ -13,7 +13,7 @@ npm run dev
 ## Base de datos
 
 1. Entra a tu proyecto en Supabase, abre **SQL Editor**.
-2. Pega y corre, en orden, los archivos de `supabase/migrations/`: `0001_inicial.sql` y luego `0002_fotos.sql` (crea el bucket privado `mascotas` para las fotos).
+2. Pega y corre, en orden, los archivos de `supabase/migrations/`: `0001_inicial.sql`, `0002_fotos.sql` (bucket de fotos), `0004_recordatorios.sql` (recordatorios con día y hora). El `0003_avisos.sql` es solo para avisos en la web.
 3. En **Authentication > URL Configuration**, agrega `http://localhost:5173` en las URLs de redirección para que funcione el correo de confirmación.
 
 Cada tabla tiene reglas RLS: cada persona solo ve y edita lo suyo.
@@ -24,6 +24,15 @@ Cada tabla tiene reglas RLS: cada persona solo ve y edita lo suyo.
 - Supabase (auth y base de datos) con `@supabase/supabase-js`
 - `vite-plugin-pwa` para que se pueda instalar desde el navegador
 - Estilos propios con los tokens de `DESIGN.md`, en `src/styles/tokens.css`
+
+## Correo de confirmación
+
+En Supabase > Authentication > Emails > **Confirm signup**: asunto `¡Creaste tu cuenta exitosamente!` y en el cuerpo pega `supabase/templates/confirmar-registro.html`.
+
+## Web publicada
+
+Cada push a `main` publica la web en GitHub Pages: https://wolfknight21.github.io/Dog_control-app/
+En Supabase > Authentication > URL Configuration pon esa dirección como **Site URL** y agrégala en **Redirect URLs**.
 
 ## Avisos push
 

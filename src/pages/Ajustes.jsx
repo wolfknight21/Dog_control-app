@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
-import { activarNativo, avisoDePruebaNativo, estadoNativo } from '../lib/avisosNativos.js'
+import { activarNativo, avisoDePruebaNativo, estadoHoraExacta, estadoNativo, pedirHoraExacta } from '../lib/avisosNativos.js'
 import { esNativo } from '../lib/plataforma.js'
 import { activarAvisos, avisoDePrueba, desactivarAvisos, estadoAvisos } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
@@ -22,10 +22,12 @@ export default function Ajustes() {
   const [avisos, setAvisos] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
+  const [exacta, setExacta] = useState(null)
 
   useEffect(() => {
     const leerEstado = esNativo ? estadoNativo : estadoAvisos
     leerEstado().then(setAvisos)
+    if (esNativo) estadoHoraExacta().then(setExacta)
   }, [])
 
   function cambiarTema(e) {
@@ -68,6 +70,15 @@ export default function Ajustes() {
             </button>
           )}
         </li>
+        {esNativo && avisos === 'activo' && exacta && exacta !== 'granted' && (
+          <li className="row">
+            <div className="row-body">
+              <div className="row-title">Hora exacta</div>
+              <div className="muted">Sin este permiso Android puede atrasar los avisos unos minutos</div>
+            </div>
+            <button className="btn btn-chico" onClick={async () => setExacta(await pedirHoraExacta())}>Permitir</button>
+          </li>
+        )}
         {avisos === 'activo' && (
           <li className="row">
             <div className="row-body">

@@ -58,8 +58,8 @@ export async function avisoDePrueba() {
   const reg = await registro()
   await reg.showNotification('Así se verán tus avisos', {
     body: 'Cuando le toque algo a tu perro te llegará uno como este.',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/badge-96.png',
+    icon: import.meta.env.BASE_URL + 'icons/icon-192.png',
+    badge: import.meta.env.BASE_URL + 'icons/badge-96.png',
     data: { url: '/' },
   })
 }

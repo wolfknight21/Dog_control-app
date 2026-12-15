@@ -8,7 +8,8 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_huella",
-      "iconColor": "#db2777"
+      "iconColor": "#db2777",
+      "sound": "pop_up.mp3"
     }
   }
 }

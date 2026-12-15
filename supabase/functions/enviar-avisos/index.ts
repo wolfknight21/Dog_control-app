@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
   if (!secreto || req.headers.get('x-cron-secret') !== secreto) return new Response('No autorizado', { status: 401 })
 
   const ahora = Date.now()
-  const resumen = { rutinas: 0, fechas: 0, envios: 0, fallidos: 0, borradas: 0 }
+  const resumen = { rutinas: 0, fechas: 0, recordatorios: 0, envios: 0, fallidos: 0, borradas: 0 }
 
   const { data: subs, error: errSubs } = await sb.from('push_subscriptions').select('*').eq('platform', 'web')
   if (errSubs) return Response.json({ error: errSubs.message }, { status: 500 })
@@ -183,6 +183,23 @@ Deno.serve(async (req) => {
       await enviar(owner, aviso)
       resumen.fechas++
     }
+  }
+
+  // 3) Recordatorios con día y hora exactos
+  const { data: recordatorios } = await sb
+    .from('reminders')
+    .select('id, owner_id, pet_id, title, notes, remind_at, pets(name)')
+    .eq('done', false)
+    .is('notified_at', null)
+    .lte('remind_at', new Date(ahora).toISOString())
+  for (const r of recordatorios ?? []) {
+    const aTiempo = ahora - new Date(r.remind_at).getTime() <= MARGEN_ATRASO_MS
+    if (aTiempo && porDueno.has(r.owner_id)) {
+      const nombre = (r.pets as unknown as { name: string })?.name ?? 'Tu perro'
+      await enviar(r.owner_id, { title: `${nombre}: ${r.title}`, body: r.notes || 'Tienes un recordatorio para ahora.', url: `/mascotas/${r.pet_id}`, tag: `rec-${r.id}` })
+      resumen.recordatorios++
+    }
+    await sb.from('reminders').update({ notified_at: new Date(ahora).toISOString() }).eq('id', r.id)
   }
 
   return Response.json(resumen)
