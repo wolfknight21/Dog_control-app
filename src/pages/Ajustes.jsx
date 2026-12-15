@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
+import { activarNativo, avisoDePruebaNativo, estadoNativo } from '../lib/avisosNativos.js'
+import { esNativo } from '../lib/plataforma.js'
 import { activarAvisos, avisoDePrueba, desactivarAvisos, estadoAvisos } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
 import { getTheme, setTheme } from '../lib/theme.js'
 
 const TEXTO_ESTADO = {
-  activo: 'Activados en este dispositivo',
+  activo: esNativo ? 'Activados en este teléfono' : 'Activados en este dispositivo',
   inactivo: 'Apagados en este dispositivo',
-  bloqueado: 'El navegador los tiene bloqueados. Actívalos desde los permisos del sitio.',
+  bloqueado: esNativo
+    ? 'Están bloqueados. Actívalos en Ajustes del teléfono > Apps > Control de mascotas > Notificaciones.'
+    : 'El navegador los tiene bloqueados. Actívalos desde los permisos del sitio.',
   'no-soportado': 'Este navegador no admite avisos. En iPhone, primero agrega la app a la pantalla de inicio.',
   'sin-configurar': 'Falta la clave VITE_VAPID_PUBLIC_KEY en .env.local',
 }
@@ -20,7 +24,8 @@ export default function Ajustes() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    estadoAvisos().then(setAvisos)
+    const leerEstado = esNativo ? estadoNativo : estadoAvisos
+    leerEstado().then(setAvisos)
   }, [])
 
   function cambiarTema(e) {
@@ -32,14 +37,15 @@ export default function Ajustes() {
     setOcupado(true)
     setError('')
     try {
-      setAvisos(avisos === 'activo' ? await desactivarAvisos() : await activarAvisos())
+      if (esNativo) setAvisos(await activarNativo())
+      else setAvisos(avisos === 'activo' ? await desactivarAvisos() : await activarAvisos())
     } catch {
       setError('No pudimos activar los avisos. Intenta otra vez.')
     }
     setOcupado(false)
   }
 
-  const puedeAlternar = avisos === 'activo' || avisos === 'inactivo'
+  const puedeAlternar = esNativo ? avisos === 'inactivo' : avisos === 'activo' || avisos === 'inactivo'
 
   return (
     <>
@@ -68,7 +74,7 @@ export default function Ajustes() {
               <div className="row-title">Probar</div>
               <div className="muted">Te mandamos uno de prueba ahora mismo</div>
             </div>
-            <button className="btn btn-chico btn-ghost" onClick={avisoDePrueba}>Probar</button>
+            <button className="btn btn-chico btn-ghost" onClick={esNativo ? avisoDePruebaNativo : avisoDePrueba}>Probar</button>
           </li>
         )}
         <li className="row">

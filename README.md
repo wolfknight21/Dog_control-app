@@ -43,3 +43,19 @@ Cuándo avisa: vacunas y tratamientos 3 días antes y el mismo día desde las 10
 ## Carné
 
 En Cuidados > Ver el carné. El botón *Imprimir o guardar PDF* abre la impresión del navegador; elige "Guardar como PDF".
+
+## Android (APK)
+
+Cada push a `main` compila el APK en GitHub Actions y lo publica en Releases.
+Enlace directo a la última versión:
+https://github.com/wolfknight21/dog_control-app/releases/latest/download/control-mascotas.apk
+
+En el APK los avisos se programan en el propio teléfono (no hace falta la función de Supabase).
+
+Para compilarlo en tu compu necesitas Android Studio:
+
+```bash
+npm run build
+npx cap sync android
+npx cap open android   # y dale Run en Android Studio
+```

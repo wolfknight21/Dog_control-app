@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Control de mascotas</string>
+    <string name="title_activity_main">Control de mascotas</string>
+    <string name="package_name">com.wolfknight21.controlmascotas</string>
+    <string name="custom_url_scheme">com.wolfknight21.controlmascotas</string>
+</resources>

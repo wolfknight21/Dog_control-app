@@ -10,6 +10,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.js',
       registerType: 'autoUpdate',
+      injectRegister: false,
       injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,webp}'] },
       // Para probar avisos también con `npm run dev`
       devOptions: { enabled: true, type: 'module', navigateFallback: 'index.html' },

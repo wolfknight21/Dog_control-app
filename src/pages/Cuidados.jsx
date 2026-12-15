@@ -7,6 +7,7 @@ import { Banera, Bascula, Documento, Escudo, Flecha, Gota, Info, Jeringa, Pastil
 import Toast from '../components/Toast.jsx'
 import { diasHasta, edad, fechaCorta, formatoDiferencia, formatoKg, horaCorta, textoDias } from '../lib/fechas.js'
 import { proximaDeRutina, proximoBano } from '../lib/rutinas.js'
+import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { supabase } from '../lib/supabase.js'
 
 const PRONTO = 14
@@ -84,6 +85,7 @@ export default function Cuidados() {
     setHoja(null)
     setToast(mensaje)
     cargar()
+    sincronizarAvisos()
   }
 
   async function hecho(r) {
@@ -94,6 +96,7 @@ export default function Cuidados() {
     }
     setToast(r.kind === 'bano' ? `Baño anotado. El siguiente toca en ${r.every_days} días` : 'Anotado')
     cargar()
+    sincronizarAvisos()
   }
 
   const bio = [pet.species === 'perro' ? 'Perro' : pet.species, pet.breed, edad(pet.birth_date)].filter(Boolean).join(' · ')

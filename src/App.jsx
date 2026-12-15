@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/AuthProvider.jsx'
 import Layout from './components/Layout.jsx'
+import Nativo from './components/Nativo.jsx'
 import Login from './pages/Login.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Ajustes from './pages/Ajustes.jsx'
@@ -18,6 +19,8 @@ function Protegida({ children }) {
 export default function App() {
   const { session } = useAuth()
   return (
+    <>
+    <Nativo />
     <Routes>
       <Route path="/entrar" element={session ? <Navigate to="/" replace /> : <Login />} />
       <Route
@@ -36,5 +39,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }

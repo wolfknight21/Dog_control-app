@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
 import { borrarFoto, subirFoto } from '../lib/fotos.js'
+import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { supabase } from '../lib/supabase.js'
 
 const vacio = { name: '', breed: '', sex: '', birth_date: '', size: '', microchip: '', notes: '' }
@@ -107,6 +108,7 @@ export default function MascotaForm() {
       return setError('No se pudo eliminar.')
     }
     await borrarFoto(rutaActual)
+    sincronizarAvisos()
     navigate('/', { replace: true })
   }
 
