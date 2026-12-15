@@ -1,8 +1,29 @@
 # Control de mascotas
 
-App para llevar las vacunas, tratamientos, baños, comidas y agua de tu perro. Primero web (PWA) y luego Android con Capacitor.
+App para llevar las vacunas, tratamientos, baños, comidas y agua de tu perro: perfil con foto, carné imprimible, rutinas y recordatorios con aviso.
 
-## Arrancar en tu compu
+[![Descargar APK](https://img.shields.io/github/v/release/wolfknight21/Dog_control-app?label=Descargar%20APK&logo=android&color=db2777)](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk)
+[![Abrir en el navegador](https://img.shields.io/badge/Abrir-en%20el%20navegador-2563eb?logo=googlechrome&logoColor=white)](https://wolfknight21.github.io/Dog_control-app/)
+
+## Descargar y usar
+
+| | Dónde | Notas |
+|---|---|---|
+| **Android (APK)** | [control-mascotas.apk](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk) | Siempre es la versión más reciente. Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases). |
+| **Web** | [wolfknight21.github.io/Dog_control-app](https://wolfknight21.github.io/Dog_control-app/) | Funciona en computadora y teléfono sin instalar nada. |
+
+**Instalar el APK en Android**
+
+1. Abre el enlace del APK desde el teléfono y espera a que se descargue.
+2. Toca el archivo descargado. Si Android lo pide, permite *instalar apps desconocidas* para tu navegador.
+3. Pulsa **Instalar**. Si ya tenías una versión anterior y quieres el sonido de avisos nuevo, desinstálala primero.
+4. Entra con tu cuenta y activa los avisos en **Ajustes > Avisos**.
+
+> El APK se genera solo con GitHub Actions cada vez que se sube un cambio a `main` (workflow [APK Android](.github/workflows/android.yml)). Es una compilación de prueba (debug), pensada para instalar directamente, no para la Play Store.
+
+## Para desarrollo
+
+### Arrancar en tu compu
 
 ```bash
 npm install
