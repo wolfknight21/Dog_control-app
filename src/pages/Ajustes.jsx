@@ -1,16 +1,45 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
+import { activarAvisos, avisoDePrueba, desactivarAvisos, estadoAvisos } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
 import { getTheme, setTheme } from '../lib/theme.js'
+
+const TEXTO_ESTADO = {
+  activo: 'Activados en este dispositivo',
+  inactivo: 'Apagados en este dispositivo',
+  bloqueado: 'El navegador los tiene bloqueados. Actívalos desde los permisos del sitio.',
+  'no-soportado': 'Este navegador no admite avisos. En iPhone, primero agrega la app a la pantalla de inicio.',
+  'sin-configurar': 'Falta la clave VITE_VAPID_PUBLIC_KEY en .env.local',
+}
 
 export default function Ajustes() {
   const { session } = useAuth()
   const [tema, setTemaLocal] = useState(getTheme())
+  const [avisos, setAvisos] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    estadoAvisos().then(setAvisos)
+  }, [])
 
   function cambiarTema(e) {
     setTemaLocal(e.target.value)
     setTheme(e.target.value)
   }
+
+  async function alternarAvisos() {
+    setOcupado(true)
+    setError('')
+    try {
+      setAvisos(avisos === 'activo' ? await desactivarAvisos() : await activarAvisos())
+    } catch {
+      setError('No pudimos activar los avisos. Intenta otra vez.')
+    }
+    setOcupado(false)
+  }
+
+  const puedeAlternar = avisos === 'activo' || avisos === 'inactivo'
 
   return (
     <>
@@ -24,6 +53,26 @@ export default function Ajustes() {
         </li>
         <li className="row">
           <div className="row-body">
+            <div className="row-title">Avisos</div>
+            <div className="muted">{avisos ? TEXTO_ESTADO[avisos] : 'Revisando…'}</div>
+          </div>
+          {puedeAlternar && (
+            <button className={`btn btn-chico${avisos === 'activo' ? ' btn-ghost' : ''}`} disabled={ocupado} onClick={alternarAvisos}>
+              {avisos === 'activo' ? 'Apagar' : 'Activar'}
+            </button>
+          )}
+        </li>
+        {avisos === 'activo' && (
+          <li className="row">
+            <div className="row-body">
+              <div className="row-title">Probar</div>
+              <div className="muted">Te mandamos uno de prueba ahora mismo</div>
+            </div>
+            <button className="btn btn-chico btn-ghost" onClick={avisoDePrueba}>Probar</button>
+          </li>
+        )}
+        <li className="row">
+          <div className="row-body">
             <label htmlFor="tema" className="row-title">Tema</label>
           </div>
           <select id="tema" className="select-pill" value={tema} onChange={cambiarTema}>
@@ -33,6 +82,10 @@ export default function Ajustes() {
           </select>
         </li>
       </ul>
+      {error && <p className="notice notice-error" role="alert">{error}</p>}
+      <p className="muted">
+        Te avisamos de vacunas y desparasitaciones 3 días antes y el mismo día a las 10:00, y de baños, comidas y agua a la hora que pusiste en cada rutina.
+      </p>
       <button className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
     </>
   )

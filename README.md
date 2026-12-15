@@ -24,3 +24,22 @@ Cada tabla tiene reglas RLS: cada persona solo ve y edita lo suyo.
 - Supabase (auth y base de datos) con `@supabase/supabase-js`
 - `vite-plugin-pwa` para que se pueda instalar desde el navegador
 - Estilos propios con los tokens de `DESIGN.md`, en `src/styles/tokens.css`
+
+## Avisos push
+
+Los avisos los manda la función `supabase/functions/enviar-avisos`, que corre cada 5 minutos con `pg_cron`.
+
+1. **Claves VAPID.** En tu terminal: `npx web-push generate-vapid-keys`. Te da una clave pública y una privada.
+2. **App.** Pon la pública en `.env.local` como `VITE_VAPID_PUBLIC_KEY=...` y reinicia `npm run dev`.
+3. **Función.** En Supabase > Edge Functions > *Deploy a new function* > *Via Editor*, ponle de nombre `enviar-avisos`, pega `supabase/functions/enviar-avisos/index.ts` y despliégala. En los ajustes de la función, apaga **Verify JWT**.
+   (Con la CLI: `npx supabase functions deploy enviar-avisos --project-ref rrvsfichuybdbcvqxlwr`.)
+4. **Secretos de la función.** En Edge Functions > Secrets agrega:
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (por ejemplo `mailto:tu@correo.com`) y `CRON_SECRET` (una frase larga que inventes).
+5. **SQL.** Abre `supabase/migrations/0003_avisos.sql`, cambia `CAMBIA_ESTE_SECRETO` por tu mismo `CRON_SECRET` y córrelo en el SQL Editor.
+6. **En la app.** Ajustes > Avisos > Activar, y luego Probar.
+
+Cuándo avisa: vacunas y tratamientos 3 días antes y el mismo día desde las 10:00 hora local; comidas y agua a cada hora de la rutina; el baño el día que toca a las 10:00 y otra vez cada día hasta que lo marques como hecho.
+
+## Carné
+
+En Cuidados > Ver el carné. El botón *Imprimir o guardar PDF* abre la impresión del navegador; elige "Guardar como PDF".

@@ -288,3 +288,43 @@ button, input, select, textarea { font: inherit; color: inherit; }
   z-index: 10;
 }
 .toast .icono { color: inherit; }
+
+/* Carné ------------------------------------------------------------------- */
+.carne {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s-24) var(--s-16);
+  display: flex; flex-direction: column; gap: var(--s-16);
+  font-size: var(--fs-14);
+}
+.carne-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-16); border-bottom: 2px solid var(--primary); padding-bottom: var(--s-12); }
+.carne-titulo { display: flex; align-items: center; gap: var(--s-12); }
+.carne-nombre { font-size: var(--fs-32); font-weight: 300; letter-spacing: 0.04em; text-transform: uppercase; }
+.carne-sello { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-4); }
+.carne-etiqueta { background: var(--primary); color: var(--primary-ink); padding: var(--s-4) var(--s-12); border-radius: var(--r-sm); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.75rem; }
+.carne-resumen { line-height: 1.7; }
+.carne-cuerpo { display: grid; grid-template-columns: 1fr; gap: var(--s-24); }
+@media (min-width: 520px) { .carne-cuerpo { grid-template-columns: 180px 1fr; } .carne-ficha { border-right: 1px solid var(--line); padding-right: var(--s-16); } }
+.carne-ficha, .carne-tablas { display: flex; flex-direction: column; gap: var(--s-12); }
+.carne-seccion { font-size: var(--fs-16); font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); margin-top: var(--s-8); }
+.carne-dato { display: flex; flex-direction: column; }
+.carne-tabla { width: 100%; border-collapse: collapse; }
+.carne-tabla th, .carne-tabla td { text-align: left; padding: var(--s-4) var(--s-4); border-bottom: 1px solid var(--line); vertical-align: top; }
+.carne-tabla thead th { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); border-bottom: 1px solid var(--primary); }
+.carne-grupo th { padding-top: var(--s-12); }
+.derecha { text-align: right !important; }
+.punto-ok { display: inline-block; width: 6px; height: 6px; background: var(--success); vertical-align: middle; }
+
+@media print {
+  @page { margin: 14mm; }
+  :root { --surface: #fff; --bg: #fff; --text: #111827; --text-muted: #4b5563; --line: #e5e7eb; --primary: #db2777; --primary-ink: #fff; }
+  body { background: #fff; }
+  .no-imprimir, .tabbar, .toast { display: none !important; }
+  .app { max-width: none; padding: 0; }
+  .carne { border: 0; padding: 0; }
+  .carne-cuerpo { grid-template-columns: 180px 1fr; }
+  .carne-ficha { border-right: 1px solid var(--line); padding-right: var(--s-16); }
+  .carne-tabla tbody { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

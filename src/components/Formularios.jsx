@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { aISO, formatoDiferencia, formatoKg, fechaCorta, hoyISO, sumarDias } from '../lib/fechas.js'
 import { proximaHora, proximoBano } from '../lib/rutinas.js'
+import { zonaHoraria } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
 
 function useEnvio(onGuardado) {
@@ -257,6 +258,7 @@ export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
               every_days: esBano ? Number(cada) : null,
               next_due_at: proxima?.toISOString() ?? null,
               notify: avisar,
+              tz: zonaHoraria(),
             })
             .select('id')
             .single()

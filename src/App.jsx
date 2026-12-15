@@ -4,6 +4,7 @@ import Layout from './components/Layout.jsx'
 import Login from './pages/Login.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Ajustes from './pages/Ajustes.jsx'
+import Carne from './pages/Carne.jsx'
 import Cuidados from './pages/Cuidados.jsx'
 import MascotaForm from './pages/MascotaForm.jsx'
 
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="mascotas/nueva" element={<MascotaForm />} />
         <Route path="mascotas/:id" element={<Cuidados />} />
         <Route path="mascotas/:id/editar" element={<MascotaForm />} />
+        <Route path="mascotas/:id/carne" element={<Carne />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

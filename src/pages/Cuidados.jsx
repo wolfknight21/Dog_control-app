@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
 import { FormPeso, FormRutina, FormTratamiento, FormVacuna, TIPOS_TRAT } from '../components/Formularios.jsx'
 import Hoja from '../components/Hoja.jsx'
-import { Banera, Bascula, Escudo, Flecha, Gota, Info, Jeringa, Pastilla, Plato } from '../components/Iconos.jsx'
+import { Banera, Bascula, Documento, Escudo, Flecha, Gota, Info, Jeringa, Pastilla, Plato } from '../components/Iconos.jsx'
 import Toast from '../components/Toast.jsx'
 import { diasHasta, edad, fechaCorta, formatoDiferencia, formatoKg, horaCorta, textoDias } from '../lib/fechas.js'
 import { proximaDeRutina, proximoBano } from '../lib/rutinas.js'
@@ -138,6 +138,15 @@ export default function Cuidados() {
                 : 'Anota sus vacunas para saber cuándo le toca la siguiente.'}
         </p>
       </div>
+
+      <Link to={`/mascotas/${pet.id}/carne`} className="list row">
+        <span className="badge badge-rosa"><Documento /></span>
+        <span className="row-body">
+          <span className="row-title">Ver el carné</span>
+          <span className="muted">Vacunas, tratamientos y pesos, listo para imprimir o guardar en PDF</span>
+        </span>
+        <Flecha />
+      </Link>
 
       {/* Vacunas */}
       <Seccion titulo="Su pauta" accion="+ Vacuna" onAccion={() => setHoja({ tipo: 'vacuna' })}>
