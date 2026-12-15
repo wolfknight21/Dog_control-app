@@ -1,98 +1,57 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import Avatar from '../components/Avatar.jsx'
+import { Flecha } from '../components/Iconos.jsx'
+import { edad } from '../lib/fechas.js'
 import { supabase } from '../lib/supabase.js'
 
 export default function Inicio() {
-  const [mascotas, setMascotas] = useState([])
-  const [cargando, setCargando] = useState(true)
+  const [mascotas, setMascotas] = useState(null)
   const [error, setError] = useState('')
-  const [nombre, setNombre] = useState('')
-  const [raza, setRaza] = useState('')
-  const [nacimiento, setNacimiento] = useState('')
-  const [guardando, setGuardando] = useState(false)
-
-  async function cargar() {
-    const { data, error } = await supabase.from('pets').select('id, name, breed, birth_date').order('created_at')
-    if (error) setError('No pudimos traer tus mascotas. ¿Ya corriste el SQL de Supabase?')
-    else setMascotas(data)
-    setCargando(false)
-  }
 
   useEffect(() => {
-    cargar()
+    supabase
+      .from('pets')
+      .select('id, name, breed, birth_date, photo_path')
+      .order('created_at')
+      .then(({ data, error }) => {
+        if (error) setError('No pudimos traer tus mascotas. ¿Ya corriste el SQL de Supabase?')
+        setMascotas(data ?? [])
+      })
   }, [])
-
-  async function agregar(e) {
-    e.preventDefault()
-    setGuardando(true)
-    setError('')
-    const { error } = await supabase.from('pets').insert({
-      name: nombre.trim(),
-      breed: raza.trim() || null,
-      birth_date: nacimiento || null,
-    })
-    setGuardando(false)
-    if (error) return setError('No se guardó. Intenta otra vez.')
-    setNombre('')
-    setRaza('')
-    setNacimiento('')
-    cargar()
-  }
 
   return (
     <>
       <header className="topbar">
         <h1>Tus perros</h1>
+        <Link to="/mascotas/nueva" className="btn btn-chico">+ Agregar</Link>
       </header>
 
       {error && <p className="notice notice-error" role="alert">{error}</p>}
 
-      {cargando ? (
+      {mascotas === null ? (
         <p className="muted">Cargando…</p>
       ) : mascotas.length === 0 ? (
-        <p className="muted">Aún no tienes mascotas registradas. Empieza con la primera.</p>
+        <div className="vacio stack">
+          <p>Aún no tienes mascotas registradas.</p>
+          <Link to="/mascotas/nueva" className="btn">Crear el primer perfil</Link>
+        </div>
       ) : (
         <ul className="list">
           {mascotas.map((m) => (
-            <li key={m.id} className="row">
-              <span className="badge" aria-hidden="true">{m.name.slice(0, 1).toUpperCase()}</span>
-              <div className="row-body">
-                <div className="row-title">{m.name}</div>
-                <div className="muted">{[m.breed, edad(m.birth_date)].filter(Boolean).join(' · ') || 'Sin datos todavía'}</div>
-              </div>
+            <li key={m.id}>
+              <Link to={`/mascotas/${m.id}`} className="row">
+                <Avatar ruta={m.photo_path} nombre={m.name} tam={48} />
+                <span className="row-body">
+                  <span className="row-title">{m.name}</span>
+                  <span className="muted">{[m.breed, edad(m.birth_date)].filter(Boolean).join(' · ') || 'Sin datos todavía'}</span>
+                </span>
+                <Flecha />
+              </Link>
             </li>
           ))}
         </ul>
       )}
-
-      <section className="stack">
-        <h2>Agregar mascota</h2>
-        <form className="stack" onSubmit={agregar}>
-          <div className="field">
-            <label htmlFor="nombre">Nombre</label>
-            <input id="nombre" className="input" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="raza">Raza</label>
-            <input id="raza" className="input" placeholder="Mestiza, labrador…" value={raza} onChange={(e) => setRaza(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="nacimiento">Fecha de nacimiento</label>
-            <input id="nacimiento" className="input" type="date" value={nacimiento} onChange={(e) => setNacimiento(e.target.value)} />
-          </div>
-          <button className="btn" disabled={guardando}>{guardando ? 'Guardando…' : '+ Agregar'}</button>
-        </form>
-      </section>
     </>
   )
-}
-
-function edad(fecha) {
-  if (!fecha) return ''
-  const n = new Date(fecha)
-  const hoy = new Date()
-  let anios = hoy.getFullYear() - n.getFullYear()
-  if (hoy < new Date(hoy.getFullYear(), n.getMonth(), n.getDate())) anios--
-  if (anios >= 1) return `${anios} ${anios === 1 ? 'año' : 'años'}`
-  const meses = Math.max(0, (hoy.getFullYear() - n.getFullYear()) * 12 + hoy.getMonth() - n.getMonth())
-  return `${meses} ${meses === 1 ? 'mes' : 'meses'}`
 }

@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import Avatar from '../components/Avatar.jsx'
+import { FormPeso, FormRutina, FormTratamiento, FormVacuna, TIPOS_TRAT } from '../components/Formularios.jsx'
+import Hoja from '../components/Hoja.jsx'
+import { Banera, Bascula, Escudo, Flecha, Gota, Info, Jeringa, Pastilla, Plato } from '../components/Iconos.jsx'
+import Toast from '../components/Toast.jsx'
+import { diasHasta, edad, fechaCorta, formatoDiferencia, formatoKg, horaCorta, textoDias } from '../lib/fechas.js'
+import { proximaDeRutina, proximoBano } from '../lib/rutinas.js'
+import { supabase } from '../lib/supabase.js'
+
+const PRONTO = 14
+
+function estado(dias) {
+  if (dias === null) return 'neutro'
+  if (dias < 0) return 'vencido'
+  if (dias <= PRONTO) return 'pronto'
+  return 'ok'
+}
+
+// Agrupa filas por nombre: la última aplicación manda la próxima fecha.
+function agrupar(filas, fechaCampo) {
+  const grupos = new Map()
+  for (const f of filas) {
+    const clave = f.name.trim().toLowerCase()
+    const g = grupos.get(clave) ?? { name: f.name, filas: [] }
+    g.filas.push(f)
+    grupos.set(clave, g)
+  }
+  return [...grupos.values()]
+    .map((g) => {
+      g.filas.sort((a, b) => (a[fechaCampo] < b[fechaCampo] ? 1 : -1))
+      const ultima = g.filas[0]
+      return { ...g, ultima, dias: diasHasta(ultima.next_due_on) }
+    })
+    .sort((a, b) => (a.dias ?? 99999) - (b.dias ?? 99999))
+}
+
+export default function Cuidados() {
+  const { id } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [d, setD] = useState(null)
+  const [error, setError] = useState('')
+  const [hoja, setHoja] = useState(null) // { tipo, ...extra }
+  const [toast, setToast] = useState(location.state?.aviso ?? '')
+
+  const cargar = useCallback(async () => {
+    const [pet, vac, trat, peso, rut, logs] = await Promise.all([
+      supabase.from('pets').select('*').eq('id', id).single(),
+      supabase.from('vaccines').select('*').eq('pet_id', id),
+      supabase.from('treatments').select('*').eq('pet_id', id),
+      supabase.from('weights').select('*').eq('pet_id', id).order('measured_on', { ascending: false }).order('created_at', { ascending: false }).limit(10),
+      supabase.from('routines').select('*').eq('pet_id', id).eq('active', true).order('created_at'),
+      supabase.from('routine_logs').select('routine_id, done_at').eq('pet_id', id).order('done_at', { ascending: false }).limit(200),
+    ])
+    if (pet.error) return setError('No encontramos esta mascota.')
+    const ultimoLog = {}
+    for (const l of logs.data ?? []) ultimoLog[l.routine_id] ??= l.done_at
+    setD({ pet: pet.data, vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: peso.data ?? [], rutinas: rut.data ?? [], ultimoLog })
+  }, [id])
+
+  useEffect(() => {
+    cargar()
+  }, [cargar])
+
+  useEffect(() => {
+    if (location.state?.aviso) navigate(location.pathname, { replace: true, state: null })
+  }, [location, navigate])
+
+  const vacunas = useMemo(() => (d ? agrupar(d.vacunas, 'applied_on') : []), [d])
+  const tratamientos = useMemo(() => (d ? agrupar(d.tratamientos, 'started_on') : []), [d])
+  const cerrarToast = useCallback(() => setToast(''), [])
+
+  if (error) return <p className="notice notice-error">{error}</p>
+  if (!d) return <p className="muted">Cargando…</p>
+
+  const { pet, pesos, rutinas, ultimoLog } = d
+  const ultimoPeso = pesos[0]
+  const pendientes = [...vacunas, ...tratamientos].filter((g) => g.dias !== null && g.dias <= PRONTO)
+  const vencidos = pendientes.filter((g) => g.dias < 0)
+
+  function guardado(mensaje) {
+    setHoja(null)
+    setToast(mensaje)
+    cargar()
+  }
+
+  async function hecho(r) {
+    const ahora = new Date()
+    await supabase.from('routine_logs').insert({ routine_id: r.id, pet_id: pet.id, done_at: ahora.toISOString() })
+    if (r.kind === 'bano' && r.every_days) {
+      await supabase.from('routines').update({ next_due_at: proximoBano(ahora, r.every_days).toISOString() }).eq('id', r.id)
+    }
+    setToast(r.kind === 'bano' ? `Baño anotado. El siguiente toca en ${r.every_days} días` : 'Anotado')
+    cargar()
+  }
+
+  const bio = [pet.species === 'perro' ? 'Perro' : pet.species, pet.breed, edad(pet.birth_date)].filter(Boolean).join(' · ')
+
+  return (
+    <>
+      <header className="topbar">
+        <Link to="/" className="volver" aria-label="Volver">‹</Link>
+        <span className="titulo-pantalla">Cuidados</span>
+        <span style={{ width: 32 }} />
+      </header>
+
+      {/* Encabezado tipo perfil */}
+      <section className="perfil">
+        <div className="perfil-info">
+          <h1 className="perfil-nombre">{pet.name}</h1>
+          <p className="perfil-bio">{bio || 'Perro'}</p>
+          {pet.microchip && <p className="muted">Microchip {pet.microchip}</p>}
+          <p className="perfil-stats">
+            <span><b>{d.vacunas.length}</b> {d.vacunas.length === 1 ? 'vacuna' : 'vacunas'}</span>
+            <span><b>{d.tratamientos.length}</b> {d.tratamientos.length === 1 ? 'tratamiento' : 'tratamientos'}</span>
+            {ultimoPeso && <span><b>{formatoKg(ultimoPeso.kg)}</b></span>}
+          </p>
+        </div>
+        <Avatar ruta={pet.photo_path} nombre={pet.name} tam={88} anillo />
+      </section>
+      <div className="dos-col">
+        <Link to={`/mascotas/${pet.id}/editar`} className="btn btn-secundario">Editar perfil</Link>
+        <button className="btn btn-ghost" onClick={() => setHoja({ tipo: 'peso' })}>Anotar peso</button>
+      </div>
+
+      {/* Resumen */}
+      <div className={`resumen resumen-${vencidos.length ? 'vencido' : pendientes.length ? 'pronto' : 'ok'}`}>
+        <span className="label-caps">{vencidos.length ? 'Hay algo atrasado' : pendientes.length ? 'Se acerca algo' : 'Todo en orden'}</span>
+        <p>
+          {vencidos.length
+            ? `${vencidos.map((g) => g.name).join(', ')} ya ${vencidos.length === 1 ? 'pasó' : 'pasaron'} de fecha.`
+            : pendientes.length
+              ? `${pendientes[0].name}: ${textoDias(pendientes[0].dias).toLowerCase()}.`
+              : vacunas.length
+                ? 'No hay nada pendiente en las próximas dos semanas.'
+                : 'Anota sus vacunas para saber cuándo le toca la siguiente.'}
+        </p>
+      </div>
+
+      {/* Vacunas */}
+      <Seccion titulo="Su pauta" accion="+ Vacuna" onAccion={() => setHoja({ tipo: 'vacuna' })}>
+        {vacunas.length === 0 ? (
+          <Vacio texto="Todavía no hay vacunas anotadas." />
+        ) : (
+          <ul className="list">
+            {vacunas.map((g) => (
+              <li key={g.name}>
+                <button className="row row-boton" onClick={() => setHoja({ tipo: 'vacuna', nombre: g.name })}>
+                  <span className={`badge badge-${g.name.toLowerCase().startsWith('rabia') ? 'azul' : 'rosa'}`}>
+                    {g.name.toLowerCase().startsWith('rabia') ? <Escudo /> : <Jeringa />}
+                  </span>
+                  <span className="row-body">
+                    <span className="row-title">{g.name}</span>
+                    <span className="muted">
+                      {[g.ultima.next_due_on && textoDias(g.dias), `${g.filas.length} ${g.filas.length === 1 ? 'dosis puesta' : 'dosis puestas'}`, g.ultima.next_due_on && fechaCorta(g.ultima.next_due_on)]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                  <Estado dias={g.dias} />
+                  <Flecha />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Seccion>
+
+      {/* Tratamientos y peso */}
+      <Seccion titulo="Desparasitación y peso" accion="+ Tratamiento" onAccion={() => setHoja({ tipo: 'tratamiento' })}>
+        <ul className="list">
+          {tratamientos.map((g) => (
+            <li key={g.name}>
+              <button className="row row-boton" onClick={() => setHoja({ tipo: 'tratamiento', inicial: g.ultima })}>
+                <span className="badge badge-verde"><Pastilla /></span>
+                <span className="row-body">
+                  <span className="row-title">{g.name}</span>
+                  <span className="muted">
+                    La última: {fechaCorta(g.ultima.started_on)}
+                    {g.ultima.next_due_on && ` · siguiente ${fechaCorta(g.ultima.next_due_on)}`}
+                  </span>
+                </span>
+                <Estado dias={g.dias} />
+                <Flecha />
+              </button>
+            </li>
+          ))}
+          <li>
+            <button className="row row-boton" onClick={() => setHoja({ tipo: 'peso' })}>
+              <span className="badge badge-ambar"><Bascula /></span>
+              <span className="row-body">
+                <span className="row-title">{ultimoPeso ? `Peso: ${formatoKg(ultimoPeso.kg)}` : 'Peso'}</span>
+                <span className="muted">
+                  {ultimoPeso
+                    ? [fechaCorta(ultimoPeso.measured_on), pesos[1] && `${formatoDiferencia(ultimoPeso.kg - pesos[1].kg)} desde el anterior`].filter(Boolean).join(' · ')
+                    : 'Anota el primer pesaje'}
+                </span>
+              </span>
+              <Flecha />
+            </button>
+          </li>
+        </ul>
+        {tratamientos.length === 0 && <p className="muted">{TIPOS_TRAT.desparasitacion_interna} y externa, pastillas, lo que le des.</p>}
+      </Seccion>
+
+      {/* Rutinas */}
+      <Seccion titulo="Rutinas" accion="+ Rutina" onAccion={() => setHoja({ tipo: 'rutina' })}>
+        {rutinas.length === 0 ? (
+          <div className="atajos">
+            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'comida' })}>+ Comidas</button>
+            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'hidratacion' })}>+ Agua</button>
+            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'bano' })}>+ Baño</button>
+          </div>
+        ) : (
+          <ul className="list">
+            {rutinas.map((r) => {
+              const proxima = proximaDeRutina(r, ultimoLog[r.id])
+              const Icono = r.kind === 'bano' ? Banera : r.kind === 'comida' ? Plato : Gota
+              const nombre = r.label || (r.kind === 'bano' ? 'Baño' : r.kind === 'comida' ? 'Comida' : 'Agua')
+              const detalle =
+                r.kind === 'bano'
+                  ? [`Cada ${r.every_days} días`, proxima && `${textoDias(diasHasta(proxima))}`.toLowerCase()]
+                  : [r.times.map((h) => h.slice(0, 5)).join(', '), r.amount]
+              return (
+                <li key={r.id} className="row">
+                  <span className={`badge badge-${r.kind === 'comida' ? 'ambar' : 'azul'}`}><Icono /></span>
+                  <span className="row-body">
+                    <span className="row-title">{nombre}</span>
+                    <span className="muted">{detalle.filter(Boolean).join(' · ')}</span>
+                    {ultimoLog[r.id] && <span className="muted">Última vez: {fechaCorta(ultimoLog[r.id])}, {horaCorta(ultimoLog[r.id])}</span>}
+                  </span>
+                  {r.kind === 'bano' && proxima && <Estado dias={diasHasta(proxima)} />}
+                  <button className="btn btn-chico btn-ghost" onClick={() => hecho(r)}>Hecho</button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Seccion>
+
+      <p className="nota">
+        <Info />
+        <span>Las fechas son una guía. Quien decide es tu veterinaria, que conoce a {pet.name} y la ley de tu país.</span>
+      </p>
+
+      <Hoja
+        abierta={Boolean(hoja)}
+        titulo={{ vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina' }[hoja?.tipo] ?? ''}
+        onCerrar={() => setHoja(null)}
+      >
+        {hoja?.tipo === 'vacuna' && <FormVacuna petId={pet.id} vacunas={d.vacunas} nombreInicial={hoja.nombre} onGuardado={guardado} />}
+        {hoja?.tipo === 'tratamiento' && <FormTratamiento petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
+        {hoja?.tipo === 'peso' && <FormPeso petId={pet.id} ultimo={ultimoPeso} onGuardado={guardado} />}
+        {hoja?.tipo === 'rutina' && <FormRutina petId={pet.id} tipoInicial={hoja.tipoRutina} onGuardado={guardado} />}
+      </Hoja>
+
+      <Toast mensaje={toast} onCerrar={cerrarToast} />
+    </>
+  )
+}
+
+function Seccion({ titulo, accion, onAccion, children }) {
+  return (
+    <section className="stack" style={{ gap: 'var(--s-12)' }}>
+      <div className="seccion-cabecera">
+        <h2>{titulo}</h2>
+        <button className="btn-texto" onClick={onAccion}>{accion}</button>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Vacio({ texto }) {
+  return <p className="vacio">{texto}</p>
+}
+
+function Estado({ dias }) {
+  const e = estado(dias)
+  if (e === 'neutro' || e === 'ok') return null
+  return <span className={`punto punto-${e}`} title={e === 'vencido' ? 'Atrasado' : 'Pronto'} />
+}

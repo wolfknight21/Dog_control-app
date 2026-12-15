@@ -5,6 +5,7 @@
   --primary-ink: #ffffff;
   --secondary: #2563eb;
   --secondary-soft: #dbeafe;
+  --secondary-ink: #ffffff;
   --success: #16a34a;
   --success-soft: #dcfce7;
   --warning: #d97706;
@@ -46,6 +47,7 @@
     --primary-ink: #1a0610;
     --secondary: #60a5fa;
     --secondary-soft: #0f1f3d;
+    --secondary-ink: #0b1730;
     --success-soft: #0f2a19;
     --warning-soft: #33210a;
     --danger-soft: #3a1212;
@@ -64,6 +66,7 @@
   --primary-ink: #1a0610;
   --secondary: #60a5fa;
   --secondary-soft: #0f1f3d;
+  --secondary-ink: #0b1730;
   --success-soft: #0f2a19;
   --warning-soft: #33210a;
   --danger-soft: #3a1212;

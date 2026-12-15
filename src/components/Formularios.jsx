@@ -1,0 +1,346 @@
+import { useState } from 'react'
+import { aISO, formatoDiferencia, formatoKg, fechaCorta, hoyISO, sumarDias } from '../lib/fechas.js'
+import { proximaHora, proximoBano } from '../lib/rutinas.js'
+import { supabase } from '../lib/supabase.js'
+
+function useEnvio(onGuardado) {
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  async function enviar(fn) {
+    setEnviando(true)
+    setError('')
+    try {
+      const mensaje = await fn()
+      onGuardado(mensaje)
+    } catch {
+      setError('No se guardó. Intenta otra vez.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+  return { enviando, error, enviar }
+}
+
+function MensajeError({ texto }) {
+  return texto ? <p className="notice notice-error" role="alert">{texto}</p> : null
+}
+
+function check({ error }) {
+  if (error) throw error
+}
+
+const VACUNAS_COMUNES = ['Rabia', 'Polivalente', 'Leptospirosis', 'Bordetella (tos de las perreras)', 'Parvovirus', 'Moquillo', 'Giardia']
+
+export function FormVacuna({ petId, vacunas, nombreInicial = '', onGuardado }) {
+  const [nombre, setNombre] = useState(nombreInicial)
+  const [aplicada, setAplicada] = useState(hoyISO())
+  const [proxima, setProxima] = useState('')
+  const [lote, setLote] = useState('')
+  const [vet, setVet] = useState('')
+  const { enviando, error, enviar } = useEnvio(onGuardado)
+
+  const dosisPrevias = vacunas.filter((v) => v.name.toLowerCase() === nombre.trim().toLowerCase()).length
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        enviar(async () => {
+          check(
+            await supabase.from('vaccines').insert({
+              pet_id: petId,
+              name: nombre.trim(),
+              dose_number: dosisPrevias + 1,
+              applied_on: aplicada,
+              next_due_on: proxima || null,
+              lot: lote.trim() || null,
+              vet: vet.trim() || null,
+            }),
+          )
+          return `Anotada: ${nombre.trim()}, dosis ${dosisPrevias + 1}`
+        })
+      }}
+    >
+      <div className="field">
+        <label htmlFor="v-nombre">Vacuna *</label>
+        <input id="v-nombre" className="input" list="vacunas-comunes" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        <datalist id="vacunas-comunes">
+          {VACUNAS_COMUNES.map((v) => <option key={v} value={v} />)}
+        </datalist>
+        {nombre.trim() && <span className="muted">Será la dosis {dosisPrevias + 1}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor="v-fecha">Se puso el</label>
+        <input id="v-fecha" className="input" type="date" required value={aplicada} onChange={(e) => setAplicada(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="v-prox">Siguiente dosis</label>
+        <input id="v-prox" className="input" type="date" value={proxima} onChange={(e) => setProxima(e.target.value)} />
+        <div className="fila-botones">
+          {[
+            ['+21 días', 21],
+            ['+1 mes', 30],
+            ['+1 año', 365],
+          ].map(([t, d]) => (
+            <button key={t} type="button" className="chip" onClick={() => setProxima(aISO(sumarDias(aplicada, d)))}>
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="dos-col">
+        <div className="field">
+          <label htmlFor="v-lote">Lote</label>
+          <input id="v-lote" className="input" value={lote} onChange={(e) => setLote(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="v-vet">Veterinaria</label>
+          <input id="v-vet" className="input" value={vet} onChange={(e) => setVet(e.target.value)} />
+        </div>
+      </div>
+      <MensajeError texto={error} />
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : '+ Anotar vacuna'}</button>
+    </form>
+  )
+}
+
+const TIPOS_TRAT = {
+  desparasitacion_interna: 'Desparasitación interna',
+  desparasitacion_externa: 'Desparasitación externa',
+  medicamento: 'Medicamento',
+  otro: 'Otro',
+}
+export { TIPOS_TRAT }
+
+export function FormTratamiento({ petId, inicial, onGuardado }) {
+  const [tipo, setTipo] = useState(inicial?.kind ?? 'desparasitacion_interna')
+  const [nombre, setNombre] = useState(inicial?.name ?? '')
+  const [fecha, setFecha] = useState(hoyISO())
+  const [cada, setCada] = useState(inicial?.every_days ? String(inicial.every_days) : '90')
+  const [dosis, setDosis] = useState(inicial?.dose ?? '')
+  const [notas, setNotas] = useState('')
+  const { enviando, error, enviar } = useEnvio(onGuardado)
+
+  const cadaN = Number(cada) || null
+  const proxima = cadaN ? aISO(sumarDias(fecha, cadaN)) : null
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        enviar(async () => {
+          const nombreFinal = nombre.trim() || TIPOS_TRAT[tipo]
+          check(
+            await supabase.from('treatments').insert({
+              pet_id: petId,
+              kind: tipo,
+              name: nombreFinal,
+              dose: dosis.trim() || null,
+              started_on: fecha,
+              every_days: cadaN,
+              next_due_on: proxima,
+              notes: notas.trim() || null,
+            }),
+          )
+          return proxima ? `Anotado. La siguiente toca el ${fechaCorta(proxima)}` : 'Anotado'
+        })
+      }}
+    >
+      <div className="field">
+        <label htmlFor="t-tipo">Tipo</label>
+        <select id="t-tipo" className="input" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          {Object.entries(TIPOS_TRAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="t-nombre">Producto</label>
+        <input id="t-nombre" className="input" placeholder={TIPOS_TRAT[tipo]} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </div>
+      <div className="dos-col">
+        <div className="field">
+          <label htmlFor="t-fecha">Se dio el</label>
+          <input id="t-fecha" className="input" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="t-cada">Repetir cada (días)</label>
+          <input id="t-cada" className="input" type="number" min="1" inputMode="numeric" placeholder="No se repite" value={cada} onChange={(e) => setCada(e.target.value)} />
+        </div>
+      </div>
+      {proxima && <span className="muted">Siguiente: {fechaCorta(proxima)}</span>}
+      <div className="field">
+        <label htmlFor="t-dosis">Dosis</label>
+        <input id="t-dosis" className="input" placeholder="1 pastilla, 2 ml…" value={dosis} onChange={(e) => setDosis(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="t-notas">Notas</label>
+        <textarea id="t-notas" className="input" rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} />
+      </div>
+      <MensajeError texto={error} />
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : '+ Anotar'}</button>
+    </form>
+  )
+}
+
+export function FormPeso({ petId, ultimo, onGuardado }) {
+  const [kilos, setKilos] = useState('')
+  const [fecha, setFecha] = useState(hoyISO())
+  const [notas, setNotas] = useState('')
+  const { enviando, error, enviar } = useEnvio(onGuardado)
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const kg = Number(kilos.replace(',', '.'))
+        enviar(async () => {
+          if (!(kg > 0)) throw new Error('kg')
+          check(await supabase.from('weights').insert({ pet_id: petId, kg, measured_on: fecha, notes: notas.trim() || null }))
+          const base = `Anotado: ${formatoKg(kg)}`
+          return ultimo ? `${base} · ${formatoDiferencia(kg - ultimo.kg)} desde el ${fechaCorta(ultimo.measured_on)}` : base
+        })
+      }}
+    >
+      <div className="field">
+        <label htmlFor="p-kg">Kilos *</label>
+        <input id="p-kg" className="input" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required autoFocus placeholder={ultimo ? String(ultimo.kg).replace('.', ',') : '18,5'} value={kilos} onChange={(e) => setKilos(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="p-fecha">Fecha del pesaje</label>
+        <input id="p-fecha" className="input" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="p-notas">Nota</label>
+        <input id="p-notas" className="input" placeholder="Cómo lo ves de cuerpo" value={notas} onChange={(e) => setNotas(e.target.value)} />
+      </div>
+      <MensajeError texto={error} />
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : '+ Anotar peso'}</button>
+    </form>
+  )
+}
+
+export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
+  const [tipo, setTipo] = useState(tipoInicial)
+  const [etiqueta, setEtiqueta] = useState('')
+  const [cantidad, setCantidad] = useState('')
+  const [horas, setHoras] = useState(tipoInicial === 'hidratacion' ? ['08:00', '14:00', '20:00'] : ['08:00', '18:00'])
+  const [cada, setCada] = useState('15')
+  const [ultimoBano, setUltimoBano] = useState(hoyISO())
+  const [avisar, setAvisar] = useState(true)
+  const { enviando, error, enviar } = useEnvio(onGuardado)
+
+  function cambiarTipo(t) {
+    setTipo(t)
+    if (t === 'hidratacion') setHoras(['08:00', '14:00', '20:00'])
+    if (t === 'comida') setHoras(['08:00', '18:00'])
+  }
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        enviar(async () => {
+          const esBano = tipo === 'bano'
+          const horasOk = esBano ? [] : [...new Set(horas.filter(Boolean))].sort()
+          const proxima = esBano ? proximoBano(ultimoBano, Number(cada)) : proximaHora(horasOk)
+          const { data, error } = await supabase
+            .from('routines')
+            .insert({
+              pet_id: petId,
+              kind: tipo,
+              label: etiqueta.trim() || null,
+              amount: cantidad.trim() || null,
+              times: horasOk,
+              every_days: esBano ? Number(cada) : null,
+              next_due_at: proxima?.toISOString() ?? null,
+              notify: avisar,
+            })
+            .select('id')
+            .single()
+          if (error) throw error
+          if (esBano) {
+            const done = new Date(`${ultimoBano}T10:00:00`)
+            check(await supabase.from('routine_logs').insert({ routine_id: data.id, pet_id: petId, done_at: done.toISOString() }))
+          }
+          return 'Rutina creada'
+        })
+      }}
+    >
+      <div className="segmentos" role="radiogroup" aria-label="Tipo de rutina">
+        {[
+          ['comida', 'Comida'],
+          ['hidratacion', 'Agua'],
+          ['bano', 'Baño'],
+        ].map(([k, t]) => (
+          <button key={k} type="button" role="radio" aria-checked={tipo === k} className={`segmento${tipo === k ? ' activo' : ''}`} onClick={() => cambiarTipo(k)}>
+            {t}
+          </button>
+        ))}
+      </div>
+
+      <div className="field">
+        <label htmlFor="r-etq">Nombre</label>
+        <input
+          id="r-etq"
+          className="input"
+          placeholder={tipo === 'bano' ? 'Baño con champú' : tipo === 'comida' ? 'Croquetas' : 'Cambiar el agua'}
+          value={etiqueta}
+          onChange={(e) => setEtiqueta(e.target.value)}
+        />
+      </div>
+
+      {tipo === 'bano' ? (
+        <div className="dos-col">
+          <div className="field">
+            <label htmlFor="r-cada">Cada (días)</label>
+            <input id="r-cada" className="input" type="number" min="1" required value={cada} onChange={(e) => setCada(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="r-ult">Último baño</label>
+            <input id="r-ult" className="input" type="date" required value={ultimoBano} onChange={(e) => setUltimoBano(e.target.value)} />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="field">
+            <label htmlFor="r-cant">Cantidad</label>
+            <input id="r-cant" className="input" placeholder={tipo === 'comida' ? '250 g' : '1 litro'} value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+          </div>
+          <fieldset className="field sin-borde">
+            <legend>Horas</legend>
+            <div className="horas">
+              {horas.map((h, i) => (
+                <span key={i} className="hora">
+                  <input
+                    className="input"
+                    type="time"
+                    aria-label={`Hora ${i + 1}`}
+                    value={h}
+                    onChange={(e) => setHoras((hs) => hs.map((x, j) => (j === i ? e.target.value : x)))}
+                  />
+                  {horas.length > 1 && (
+                    <button type="button" className="icono" aria-label="Quitar hora" onClick={() => setHoras((hs) => hs.filter((_, j) => j !== i))}>
+                      ×
+                    </button>
+                  )}
+                </span>
+              ))}
+              <button type="button" className="chip" onClick={() => setHoras((hs) => [...hs, '12:00'])}>+ Hora</button>
+            </div>
+          </fieldset>
+        </>
+      )}
+
+      <label className="check">
+        <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} />
+        Avisarme cuando toque
+      </label>
+
+      <MensajeError texto={error} />
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : 'Crear rutina'}</button>
+    </form>
+  )
+}

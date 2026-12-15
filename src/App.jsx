@@ -4,6 +4,8 @@ import Layout from './components/Layout.jsx'
 import Login from './pages/Login.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Ajustes from './pages/Ajustes.jsx'
+import Cuidados from './pages/Cuidados.jsx'
+import MascotaForm from './pages/MascotaForm.jsx'
 
 function Protegida({ children }) {
   const { session, loading } = useAuth()
@@ -26,6 +28,9 @@ export default function App() {
       >
         <Route index element={<Inicio />} />
         <Route path="ajustes" element={<Ajustes />} />
+        <Route path="mascotas/nueva" element={<MascotaForm />} />
+        <Route path="mascotas/:id" element={<Cuidados />} />
+        <Route path="mascotas/:id/editar" element={<MascotaForm />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
