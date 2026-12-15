@@ -7,6 +7,7 @@ import Inicio from './pages/Inicio.jsx'
 import Ajustes from './pages/Ajustes.jsx'
 import Carne from './pages/Carne.jsx'
 import Cuidados from './pages/Cuidados.jsx'
+import CuentaConfirmada from './pages/CuentaConfirmada.jsx'
 import MascotaForm from './pages/MascotaForm.jsx'
 
 function Protegida({ children }) {
@@ -22,6 +23,7 @@ export default function App() {
     <>
     <Nativo />
     <Routes>
+      <Route path="/cuenta-confirmada" element={<CuentaConfirmada />} />
       <Route path="/entrar" element={session ? <Navigate to="/" replace /> : <Login />} />
       <Route
         element={

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { esNativo } from '../lib/plataforma.js'
 import { supabase } from '../lib/supabase.js'
+import { urlConfirmacion } from '../lib/urls.js'
 
 export default function Login() {
   const [modo, setModo] = useState('entrar') // 'entrar' | 'registro'
@@ -18,7 +19,7 @@ export default function Login() {
     const { data, error } =
       modo === 'entrar'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: esNativo ? {} : { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } })
+        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: urlConfirmacion(esNativo) } })
     setEnviando(false)
     if (error) return setError(traducir(error.message))
     if (modo === 'registro' && !data.session) {
