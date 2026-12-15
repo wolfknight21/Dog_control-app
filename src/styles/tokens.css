@@ -1,0 +1,76 @@
+/* Tokens de DESIGN.md ("Expressive") */
+:root {
+  --primary: #db2777;
+  --primary-soft: #fce7f3;
+  --primary-ink: #ffffff;
+  --secondary: #2563eb;
+  --secondary-soft: #dbeafe;
+  --success: #16a34a;
+  --success-soft: #dcfce7;
+  --warning: #d97706;
+  --warning-soft: #fef3c7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+
+  --surface: #ffffff;
+  --bg: #f6f6f7;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --line: #e5e7eb;
+
+  --font: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-24: 1.5rem;
+  --fs-32: 2rem;
+  --fs-40: 2.5rem;
+
+  --r-sm: 4px;
+  --r-md: 8px;
+
+  --s-4: 4px;
+  --s-8: 8px;
+  --s-12: 12px;
+  --s-16: 16px;
+  --s-24: 24px;
+  --s-32: 32px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) {
+    --primary: #f472b6;
+    --primary-soft: #3b1027;
+    --primary-ink: #1a0610;
+    --secondary: #60a5fa;
+    --secondary-soft: #0f1f3d;
+    --success-soft: #0f2a19;
+    --warning-soft: #33210a;
+    --danger-soft: #3a1212;
+    --surface: #17181c;
+    --bg: #0e0f12;
+    --text: #f3f4f6;
+    --text-muted: #a1a1aa;
+    --line: #2a2c33;
+    color-scheme: dark;
+  }
+}
+
+:root[data-tema='oscuro'] {
+  --primary: #f472b6;
+  --primary-soft: #3b1027;
+  --primary-ink: #1a0610;
+  --secondary: #60a5fa;
+  --secondary-soft: #0f1f3d;
+  --success-soft: #0f2a19;
+  --warning-soft: #33210a;
+  --danger-soft: #3a1212;
+  --surface: #17181c;
+  --bg: #0e0f12;
+  --text: #f3f4f6;
+  --text-muted: #a1a1aa;
+  --line: #2a2c33;
+  color-scheme: dark;
+}
