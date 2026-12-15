@@ -68,3 +68,12 @@ npm run build
 npx cap sync android
 npx cap open android   # y dale Run en Android Studio
 ```
+
+## Pendientes
+
+Cambios identificados, a hacer más adelante:
+
+- **Avisos web sin duplicados (hacer al activar los avisos web).** En `enviar-avisos`, si dos ejecuciones se pisan, un recordatorio o una rutina puede avisar dos veces. Solución: "reservar" cada aviso con un `UPDATE ... WHERE notified_at IS NULL RETURNING` (o una función SQL) antes de mandarlo, igual que ya hace `avisos_enviados` con vacunas y tratamientos.
+- **Editar perfil a la vez desde dos dispositivos.** El formulario guarda todos los campos y el último en guardar pisa al otro. Solución: mandar solo los campos cambiados y avisar si alguien editó mientras tanto (columna `updated_at` y comparar antes de guardar). Importante si se agregan cuentas compartidas.
+- **Número de dosis duplicado.** `dose_number` se calcula en la app contando las dosis previas; dos registros simultáneos de la misma vacuna pueden quedar con el mismo número. Solución: calcularlo en la base de datos con un trigger.
+- **Fotos huérfanas.** Si dos dispositivos cambian la foto a la vez, una puede quedar en Storage sin usarse. Bajo impacto; se puede limpiar con una tarea periódica.
