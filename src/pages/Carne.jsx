@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
 import { TIPOS_TRAT } from '../components/Formularios.jsx'
 import { aFecha, edad, fechaCorta, formatoKg, hoyISO } from '../lib/fechas.js'
+import { imprimir } from '../lib/impresion.js'
+import { esNativo } from '../lib/plataforma.js'
 import { supabase } from '../lib/supabase.js'
 
 // Edad de la mascota en una fecha concreta, corta: "14 sem", "1 a", "5 a".
@@ -78,7 +80,10 @@ export default function Carne() {
         <span style={{ width: 32 }} />
       </header>
 
-      <button className="btn no-imprimir" onClick={() => window.print()}>Imprimir o guardar PDF</button>
+      <button className="btn no-imprimir" onClick={() => imprimir(`Carné de ${pet.name}`).catch(() => setError('No se pudo abrir la impresión. Intenta otra vez.'))}>
+        Imprimir o guardar PDF
+      </button>
+      {esNativo && <p className="muted no-imprimir">En la ventana que se abre, elige la impresora <b>Guardar como PDF</b>.</p>}
 
       <article className="carne">
         <header className="carne-cabecera">
