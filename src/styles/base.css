@@ -337,3 +337,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .sello-error { background: var(--warning-soft); color: var(--warning); }
 a.btn { text-decoration: none; }
+
+/* Fila con zona tocable + botón aparte */
+.row-doble { padding-right: var(--s-16); }
+.row-doble .row-principal { display: flex; align-items: center; gap: var(--s-12); flex: 1; min-width: 0; padding: 0; color: inherit; font: inherit; }
+.row-doble { padding-left: var(--s-16); }
+
+/* Cabeceras de sección: que el botón no se parta en dos líneas */
+.seccion-cabecera { gap: var(--s-12); }
+.seccion-cabecera h2 { min-width: 0; }
+.btn-texto { white-space: nowrap; flex: none; }
+
+.aviso-activar {
+  display: flex; align-items: center; gap: var(--s-12);
+  padding: var(--s-12) var(--s-16);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+  border-radius: var(--r-md);
+}
+.aviso-activar .row-body { flex: 1; }

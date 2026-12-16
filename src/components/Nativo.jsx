@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { App as CapApp } from '@capacitor/app'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useAuth } from '../auth/AuthProvider.jsx'
-import { cancelarTodos, sincronizarAvisos } from '../lib/avisosNativos.js'
+import { activarNativo, cancelarTodos, estadoNativo, sincronizarAvisos } from '../lib/avisosNativos.js'
 import { esNativo } from '../lib/plataforma.js'
 
 // Solo hace algo dentro del APK: botón atrás, toques en avisos y reprogramación.
@@ -23,8 +23,19 @@ export default function Nativo() {
 
   useEffect(() => {
     if (!esNativo) return
-    if (session) sincronizarAvisos()
-    else cancelarTodos()
+    if (!session) {
+      cancelarTodos()
+      return
+    }
+    // La primera vez que se entra, pedimos el permiso de avisos de una vez
+    estadoNativo().then((e) => {
+      if (e === 'inactivo' && !localStorage.getItem('avisos-preguntado')) {
+        localStorage.setItem('avisos-preguntado', '1')
+        activarNativo()
+      } else {
+        sincronizarAvisos()
+      }
+    })
   }, [session])
 
   return null

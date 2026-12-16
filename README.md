@@ -34,7 +34,7 @@ npm run dev
 ## Base de datos
 
 1. Entra a tu proyecto en Supabase, abre **SQL Editor**.
-2. Pega y corre, en orden, los archivos de `supabase/migrations/`: `0001_inicial.sql`, `0002_fotos.sql` (bucket de fotos), `0004_recordatorios.sql` (recordatorios con día y hora). El `0003_avisos.sql` es solo para avisos en la web.
+2. Pega y corre, en orden, los archivos de `supabase/migrations/`: `0001_inicial.sql`, `0002_fotos.sql` (bucket de fotos), `0004_recordatorios.sql` (recordatorios con día y hora), `0005_rutinas_y_limite.sql` (zona horaria de rutinas y máximo 10 recordatorios pendientes). El `0003_avisos.sql` es solo para avisos en la web.
 3. En **Authentication > URL Configuration**, agrega `http://localhost:5173` en las URLs de redirección para que funcione el correo de confirmación.
 
 Cada tabla tiene reglas RLS: cada persona solo ve y edita lo suyo.

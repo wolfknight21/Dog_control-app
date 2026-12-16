@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
+import AvisoActivar from '../components/AvisoActivar.jsx'
 import { Flecha } from '../components/Iconos.jsx'
 import { edad } from '../lib/fechas.js'
 import { supabase } from '../lib/supabase.js'
@@ -28,6 +29,8 @@ export default function Inicio() {
       </header>
 
       {error && <p className="notice notice-error" role="alert">{error}</p>}
+
+      <AvisoActivar />
 
       {mascotas === null ? (
         <p className="muted">Cargando…</p>

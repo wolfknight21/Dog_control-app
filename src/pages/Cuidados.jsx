@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
-import { FormPeso, FormRecordatorio, FormRutina, FormTratamiento, FormVacuna, TIPOS_TRAT } from '../components/Formularios.jsx'
+import { FormPeso, FormRecordatorio, FormRutina, FormTratamiento, FormVacuna, LIMITE_RECORDATORIOS, TIPOS_TRAT } from '../components/Formularios.jsx'
+import AvisoActivar from '../components/AvisoActivar.jsx'
 import Hoja from '../components/Hoja.jsx'
 import { Banera, Bascula, Campana, Documento, Escudo, Flecha, Gota, Info, Jeringa, Pastilla, Plato } from '../components/Iconos.jsx'
 import Toast from '../components/Toast.jsx'
@@ -47,7 +48,7 @@ export default function Cuidados() {
   const [toast, setToast] = useState(location.state?.aviso ?? '')
 
   const cargar = useCallback(async () => {
-    const [pet, vac, trat, peso, rut, logs, rec] = await Promise.all([
+    const [pet, vac, trat, peso, rut, logs, rec, recTotal] = await Promise.all([
       supabase.from('pets').select('*').eq('id', id).single(),
       supabase.from('vaccines').select('*').eq('pet_id', id),
       supabase.from('treatments').select('*').eq('pet_id', id),
@@ -55,11 +56,12 @@ export default function Cuidados() {
       supabase.from('routines').select('*').eq('pet_id', id).eq('active', true).order('created_at'),
       supabase.from('routine_logs').select('routine_id, done_at').eq('pet_id', id).order('done_at', { ascending: false }).limit(200),
       supabase.from('reminders').select('*').eq('pet_id', id).eq('done', false).order('remind_at'),
+      supabase.from('reminders').select('id', { count: 'exact', head: true }).eq('done', false),
     ])
     if (pet.error) return setError('No encontramos esta mascota.')
     const ultimoLog = {}
     for (const l of logs.data ?? []) ultimoLog[l.routine_id] ??= l.done_at
-    setD({ pet: pet.data, vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: peso.data ?? [], rutinas: rut.data ?? [], ultimoLog, recordatorios: rec.data ?? [] })
+    setD({ pet: pet.data, vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: peso.data ?? [], rutinas: rut.data ?? [], ultimoLog, recordatorios: rec.data ?? [], recordatoriosTotal: recTotal.count ?? 0 })
   }, [id])
 
   useEffect(() => {
@@ -135,6 +137,8 @@ export default function Cuidados() {
         <Link to={`/mascotas/${pet.id}/editar`} className="btn btn-secundario">Editar perfil</Link>
         <button className="btn btn-ghost" onClick={() => setHoja({ tipo: 'peso' })}>Anotar peso</button>
       </div>
+
+      <AvisoActivar />
 
       {/* Resumen */}
       <div className={`resumen resumen-${vencidos.length ? 'vencido' : pendientes.length ? 'pronto' : 'ok'}`}>
@@ -226,7 +230,11 @@ export default function Cuidados() {
       </Seccion>
 
       {/* Recordatorios con día y hora */}
-      <Seccion titulo="Recordatorios" accion="+ Recordatorio" onAccion={() => setHoja({ tipo: 'recordatorio' })}>
+      <Seccion
+        titulo="Recordatorios"
+        accion={d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? `${LIMITE_RECORDATORIOS} de ${LIMITE_RECORDATORIOS}` : '+ Recordatorio'}
+        onAccion={() => (d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? setToast(`Llegaste al máximo de ${LIMITE_RECORDATORIOS} recordatorios pendientes. Marca alguno como listo o bórralo.`) : setHoja({ tipo: 'recordatorio' }))}
+      >
         {d.recordatorios.length === 0 ? (
           <Vacio texto="Para algo puntual: una cita, comprar comida, recoger un análisis." />
         ) : (
@@ -234,13 +242,15 @@ export default function Cuidados() {
             {d.recordatorios.map((r) => {
               const pasado = new Date(r.remind_at) < new Date()
               return (
-                <li key={r.id} className="row">
-                  <span className={`badge badge-${pasado ? 'ambar' : 'rosa'}`}><Campana /></span>
-                  <span className="row-body">
-                    <span className="row-title">{r.title}</span>
-                    <span className="muted">{[`${fechaCorta(r.remind_at)}, ${horaCorta(r.remind_at)}`, r.notes].filter(Boolean).join(' · ')}</span>
-                  </span>
-                  {pasado && <span className="punto punto-pronto" title="Ya pasó" />}
+                <li key={r.id} className="row row-doble">
+                  <button className="row-boton row-principal" onClick={() => setHoja({ tipo: 'recordatorio', inicial: r })} aria-label={`Editar ${r.title}`}>
+                    <span className={`badge badge-${pasado ? 'ambar' : 'rosa'}`}><Campana /></span>
+                    <span className="row-body">
+                      <span className="row-title">{r.title}</span>
+                      <span className="muted">{[`${fechaCorta(r.remind_at)}, ${horaCorta(r.remind_at)}`, r.notes].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    {pasado && <span className="punto punto-pronto" title="Ya pasó" />}
+                  </button>
                   <button className="btn btn-chico btn-ghost" onClick={() => recordatorioListo(r)}>Listo</button>
                 </li>
               )
@@ -291,13 +301,13 @@ export default function Cuidados() {
 
       <Hoja
         abierta={Boolean(hoja)}
-        titulo={{ vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
+        titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
         onCerrar={() => setHoja(null)}
       >
         {hoja?.tipo === 'vacuna' && <FormVacuna petId={pet.id} vacunas={d.vacunas} nombreInicial={hoja.nombre} onGuardado={guardado} />}
         {hoja?.tipo === 'tratamiento' && <FormTratamiento petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
         {hoja?.tipo === 'peso' && <FormPeso petId={pet.id} ultimo={ultimoPeso} onGuardado={guardado} />}
-        {hoja?.tipo === 'recordatorio' && <FormRecordatorio petId={pet.id} onGuardado={guardado} />}
+        {hoja?.tipo === 'recordatorio' && <FormRecordatorio key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
         {hoja?.tipo === 'rutina' && <FormRutina petId={pet.id} tipoInicial={hoja.tipoRutina} onGuardado={guardado} />}
       </Hoja>
 

@@ -7,14 +7,15 @@ import { supabase } from '../lib/supabase.js'
 function useEnvio(onGuardado) {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
-  async function enviar(fn) {
+  async function enviar(fn, explicar) {
     setEnviando(true)
     setError('')
     try {
       const mensaje = await fn()
       onGuardado(mensaje)
-    } catch {
-      setError('No se guardó. Intenta otra vez.')
+    } catch (e) {
+      console.error(e)
+      setError(explicar?.(e) || 'No se guardó. Intenta otra vez.')
     } finally {
       setEnviando(false)
     }
@@ -268,7 +269,7 @@ export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
             check(await supabase.from('routine_logs').insert({ routine_id: data.id, pet_id: petId, done_at: done.toISOString() }))
           }
           return 'Rutina creada'
-        })
+        }, (e) => (String(e?.message).includes('tz') ? 'Falta actualizar la base de datos (0005_rutinas_y_limite.sql).' : null))
       }}
     >
       <div className="segmentos" role="radiogroup" aria-label="Tipo de rutina">
@@ -347,29 +348,55 @@ export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
   )
 }
 
-export function FormRecordatorio({ petId, onGuardado }) {
-  const manana = aISO(sumarDias(new Date(), 1))
-  const [titulo, setTitulo] = useState('')
-  const [fecha, setFecha] = useState(manana)
-  const [hora, setHora] = useState('09:00')
-  const [notas, setNotas] = useState('')
-  const { enviando, error, enviar } = useEnvio(onGuardado)
-  const [errorFecha, setErrorFecha] = useState('')
+export const LIMITE_RECORDATORIOS = 10
+
+function aHoraLocal(iso) {
+  const f = new Date(iso)
+  return `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`
+}
+
+export function FormRecordatorio({ petId, inicial, onGuardado }) {
+  const editando = Boolean(inicial)
+  const [titulo, setTitulo] = useState(inicial?.title ?? '')
+  const [fecha, setFecha] = useState(inicial ? aISO(new Date(inicial.remind_at)) : aISO(sumarDias(new Date(), 1)))
+  const [hora, setHora] = useState(inicial ? aHoraLocal(inicial.remind_at) : '09:00')
+  const [notas, setNotas] = useState(inicial?.notes ?? '')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const [confirmar, setConfirmar] = useState(false)
+
+  async function guardar(e) {
+    e.preventDefault()
+    const cuando = new Date(`${fecha}T${hora}:00`)
+    if (cuando <= new Date()) return setError('Esa fecha y hora ya pasaron.')
+    setEnviando(true)
+    setError('')
+    const fila = { title: titulo.trim(), notes: notas.trim() || null, remind_at: cuando.toISOString(), notified_at: null }
+    const { error } = editando
+      ? await supabase.from('reminders').update(fila).eq('id', inicial.id)
+      : await supabase.from('reminders').insert({ ...fila, pet_id: petId })
+    setEnviando(false)
+    if (error) {
+      return setError(
+        error.message?.includes('LIMITE_RECORDATORIOS')
+          ? `Ya tienes ${LIMITE_RECORDATORIOS} recordatorios pendientes. Marca alguno como listo o bórralo para crear otro.`
+          : 'No se guardó. Intenta otra vez.',
+      )
+    }
+    onGuardado(editando ? `Cambiado: te avisamos el ${fechaCorta(fecha)} a las ${hora}` : `Te avisamos el ${fechaCorta(fecha)} a las ${hora}`)
+  }
+
+  async function borrar() {
+    if (!confirmar) return setConfirmar(true)
+    setEnviando(true)
+    const { error } = await supabase.from('reminders').delete().eq('id', inicial.id)
+    setEnviando(false)
+    if (error) return setError('No se pudo borrar. Intenta otra vez.')
+    onGuardado('Recordatorio borrado')
+  }
 
   return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const cuando = new Date(`${fecha}T${hora}:00`)
-        if (cuando <= new Date()) return setErrorFecha('Esa fecha y hora ya pasaron.')
-        setErrorFecha('')
-        enviar(async () => {
-          check(await supabase.from('reminders').insert({ pet_id: petId, title: titulo.trim(), notes: notas.trim() || null, remind_at: cuando.toISOString() }))
-          return `Te avisamos el ${fechaCorta(fecha)} a las ${hora}`
-        })
-      }}
-    >
+    <form className="stack" onSubmit={guardar}>
       <div className="field">
         <label htmlFor="rec-titulo">¿Qué hay que recordar? *</label>
         <input id="rec-titulo" className="input" required placeholder="Cita con la veterinaria, comprar croquetas…" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
@@ -388,8 +415,13 @@ export function FormRecordatorio({ petId, onGuardado }) {
         <label htmlFor="rec-notas">Nota</label>
         <input id="rec-notas" className="input" placeholder="Llevar el carné" value={notas} onChange={(e) => setNotas(e.target.value)} />
       </div>
-      <MensajeError texto={errorFecha || error} />
-      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : '+ Crear recordatorio'}</button>
+      <MensajeError texto={error} />
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : '+ Crear recordatorio'}</button>
+      {editando && (
+        <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
+          {confirmar ? 'Sí, borrar este recordatorio' : 'Borrar recordatorio'}
+        </button>
+      )}
     </form>
   )
 }
