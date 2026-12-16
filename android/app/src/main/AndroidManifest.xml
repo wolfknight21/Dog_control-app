@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- App de recordatorios: Android 13+ concede la hora exacta al instalar, sin pedirla aparte -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>

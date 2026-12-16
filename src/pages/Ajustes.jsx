@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
-import { activarNativo, avisoDePruebaNativo, estadoHoraExacta, estadoNativo, pedirHoraExacta } from '../lib/avisosNativos.js'
+import { activarNativo, avisoDePruebaNativo, pedirHoraExacta } from '../lib/avisosNativos.js'
+import { avisarCambioAvisos, useEstadoAvisos } from '../lib/useEstadoAvisos.js'
 import { esNativo } from '../lib/plataforma.js'
-import { activarAvisos, avisoDePrueba, desactivarAvisos, estadoAvisos } from '../lib/push.js'
+import { activarAvisos, avisoDePrueba, desactivarAvisos } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
 import { getTheme, setTheme } from '../lib/theme.js'
 
@@ -19,16 +20,9 @@ const TEXTO_ESTADO = {
 export default function Ajustes() {
   const { session } = useAuth()
   const [tema, setTemaLocal] = useState(getTheme())
-  const [avisos, setAvisos] = useState(null)
+  const { avisos, setAvisos, exacta } = useEstadoAvisos()
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
-  const [exacta, setExacta] = useState(null)
-
-  useEffect(() => {
-    const leerEstado = esNativo ? estadoNativo : estadoAvisos
-    leerEstado().then(setAvisos)
-    if (esNativo) estadoHoraExacta().then(setExacta)
-  }, [])
 
   function cambiarTema(e) {
     setTemaLocal(e.target.value)
@@ -41,6 +35,7 @@ export default function Ajustes() {
     try {
       if (esNativo) setAvisos(await activarNativo())
       else setAvisos(avisos === 'activo' ? await desactivarAvisos() : await activarAvisos())
+      avisarCambioAvisos()
     } catch {
       setError('No pudimos activar los avisos. Intenta otra vez.')
     }
@@ -76,7 +71,7 @@ export default function Ajustes() {
               <div className="row-title">Hora exacta</div>
               <div className="muted">Sin este permiso Android puede atrasar los avisos unos minutos</div>
             </div>
-            <button className="btn btn-chico" onClick={async () => setExacta(await pedirHoraExacta())}>Permitir</button>
+            <button className="btn btn-chico" onClick={() => pedirHoraExacta().catch(() => {})}>Permitir</button>
           </li>
         )}
         {avisos === 'activo' && (

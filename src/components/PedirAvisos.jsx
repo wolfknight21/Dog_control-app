@@ -24,14 +24,21 @@ export default function PedirAvisos() {
   }, [])
 
   useEffect(() => {
-    // Al abrir la app (en frío). La primera vez de todas ya se pidió el permiso del sistema.
-    const t = setTimeout(() => {
-      if (localStorage.getItem('avisos-preguntado')) revisar(true)
-    }, 1500)
+    // Al abrir la app (en frío), solo si el permiso ya se pidió en una apertura anterior.
+    // La primera vez de todas lo pide el sistema y no hace falta insistir encima.
+    const yaPreguntado = Boolean(localStorage.getItem('avisos-preguntado'))
+    const t = setTimeout(() => yaPreguntado && revisar(true), 1500)
     const sub = CapApp.addListener('appStateChange', ({ isActive }) => isActive && revisar(false))
+    // Si los activan desde otro lado (diálogo del sistema, Ajustes), se cierra sola
+    const alCambiar = () => estadoNativo().then((e) => {
+      setEstado(e)
+      if (e === 'activo') setAbierta(false)
+    })
+    window.addEventListener('avisos-cambio', alCambiar)
     return () => {
       clearTimeout(t)
       sub.then((s) => s.remove())
+      window.removeEventListener('avisos-cambio', alCambiar)
     }
   }, [revisar])
 

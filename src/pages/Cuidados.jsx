@@ -292,14 +292,17 @@ export default function Cuidados() {
                   ? [`Cada ${r.every_days} días`, proxima && `${textoDias(diasHasta(proxima))}`.toLowerCase()]
                   : [r.times.map((h) => h.slice(0, 5)).join(', '), r.amount]
               return (
-                <li key={r.id} className="row">
-                  <span className={`badge badge-${r.kind === 'comida' ? 'ambar' : 'azul'}`}><Icono /></span>
-                  <span className="row-body">
-                    <span className="row-title">{nombre}</span>
-                    <span className="muted">{detalle.filter(Boolean).join(' · ')}</span>
-                    {ultimoLog[r.id] && <span className="muted">Última vez: {fechaCorta(ultimoLog[r.id])}, {horaCorta(ultimoLog[r.id])}</span>}
-                  </span>
-                  {r.kind === 'bano' && proxima && <Estado dias={diasHasta(proxima)} />}
+                <li key={r.id} className="row row-doble">
+                  <button className="row-boton row-principal" onClick={() => setHoja({ tipo: 'rutina', inicial: r })} aria-label={`Editar ${nombre}`}>
+                    <span className={`badge badge-${r.kind === 'comida' ? 'ambar' : 'azul'}`}><Icono /></span>
+                    <span className="row-body">
+                      <span className="row-title">{nombre}</span>
+                      <span className="muted">{detalle.filter(Boolean).join(' · ')}</span>
+                      {ultimoLog[r.id] && <span className="muted">Última vez: {fechaCorta(ultimoLog[r.id])}, {horaCorta(ultimoLog[r.id])}</span>}
+                      {!r.notify && <span className="muted">Sin aviso</span>}
+                    </span>
+                    {r.kind === 'bano' && proxima && <Estado dias={diasHasta(proxima)} />}
+                  </button>
                   <button className="btn btn-chico btn-ghost" onClick={() => hecho(r)}>Hecho</button>
                 </li>
               )
@@ -315,14 +318,14 @@ export default function Cuidados() {
 
       <Hoja
         abierta={Boolean(hoja)}
-        titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : hoja?.tipo === 'tratamiento' && hoja.inicial ? 'Editar tratamiento' : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
+        titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : hoja?.tipo === 'tratamiento' && hoja.inicial ? 'Editar tratamiento' : hoja?.tipo === 'rutina' && hoja.inicial ? 'Editar rutina' : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
         onCerrar={() => setHoja(null)}
       >
         {hoja?.tipo === 'vacuna' && <FormVacuna petId={pet.id} vacunas={d.vacunas} nombreInicial={hoja.nombre} onGuardado={guardado} />}
         {hoja?.tipo === 'tratamiento' && <FormTratamiento key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
         {hoja?.tipo === 'peso' && <FormPeso petId={pet.id} ultimo={ultimoPeso} onGuardado={guardado} />}
         {hoja?.tipo === 'recordatorio' && <FormRecordatorio key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
-        {hoja?.tipo === 'rutina' && <FormRutina petId={pet.id} tipoInicial={hoja.tipoRutina} onGuardado={guardado} />}
+        {hoja?.tipo === 'rutina' && <FormRutina key={hoja.inicial?.id ?? 'nueva'} petId={pet.id} tipoInicial={hoja.tipoRutina} inicial={hoja.inicial} ultimo={hoja.inicial ? ultimoLog[hoja.inicial.id] : null} onGuardado={guardado} />}
       </Hoja>
 
       <Toast mensaje={toast} onCerrar={cerrarToast} />

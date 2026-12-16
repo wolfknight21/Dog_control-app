@@ -1,19 +1,15 @@
-import { useEffect, useState } from 'react'
-import { activarNativo, estadoNativo } from '../lib/avisosNativos.js'
+import { useState } from 'react'
+import { activarNativo } from '../lib/avisosNativos.js'
+import { avisarCambioAvisos, useEstadoAvisos } from '../lib/useEstadoAvisos.js'
 import { abrirAjustesAvisos } from '../lib/impresion.js'
 import { esNativo } from '../lib/plataforma.js'
-import { activarAvisos, estadoAvisos } from '../lib/push.js'
+import { activarAvisos } from '../lib/push.js'
 import { Campana } from './Iconos.jsx'
 
 // Tarjeta que aparece mientras los avisos estén apagados en este dispositivo.
 export default function AvisoActivar() {
-  const [estado, setEstado] = useState(null)
+  const { avisos: estado, setAvisos: setEstado } = useEstadoAvisos()
   const [ocupado, setOcupado] = useState(false)
-
-  useEffect(() => {
-    const leer = esNativo ? estadoNativo : estadoAvisos
-    leer().then(setEstado)
-  }, [])
 
   // En la web, si los avisos aún no están configurados o el navegador no los admite, no molestamos
   if (estado !== 'inactivo' && estado !== 'bloqueado') return null
@@ -22,6 +18,7 @@ export default function AvisoActivar() {
     setOcupado(true)
     try {
       setEstado(esNativo ? await activarNativo() : await activarAvisos())
+      avisarCambioAvisos()
     } catch {
       /* se queda la tarjeta */
     }

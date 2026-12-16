@@ -258,20 +258,35 @@ export function FormPeso({ petId, ultimo, onGuardado }) {
   )
 }
 
-export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
-  const [tipo, setTipo] = useState(tipoInicial)
-  const [etiqueta, setEtiqueta] = useState('')
-  const [cantidad, setCantidad] = useState('')
-  const [horas, setHoras] = useState(tipoInicial === 'hidratacion' ? ['08:00', '14:00', '20:00'] : ['08:00', '18:00'])
-  const [cada, setCada] = useState('15')
-  const [ultimoBano, setUltimoBano] = useState(hoyISO())
-  const [avisar, setAvisar] = useState(true)
+// inicial: la rutina existente (para verla, editarla o borrarla). ultimo: su último "Hecho".
+export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, onGuardado }) {
+  const editando = Boolean(inicial?.id)
+  const tipoBase = inicial?.kind ?? tipoInicial
+  const [tipo, setTipo] = useState(tipoBase)
+  const [etiqueta, setEtiqueta] = useState(inicial?.label ?? '')
+  const [cantidad, setCantidad] = useState(inicial?.amount ?? '')
+  const [horas, setHoras] = useState(
+    inicial?.times?.length ? inicial.times.map((h) => h.slice(0, 5)) : tipoBase === 'hidratacion' ? ['08:00', '14:00', '20:00'] : ['08:00', '18:00'],
+  )
+  const [cada, setCada] = useState(inicial?.every_days ? String(inicial.every_days) : '15')
+  const ultimoBanoInicial = ultimo ? aISO(new Date(ultimo)) : hoyISO()
+  const [ultimoBano, setUltimoBano] = useState(ultimoBanoInicial)
+  const [avisar, setAvisar] = useState(inicial ? Boolean(inicial.notify) : true)
+  const [confirmar, setConfirmar] = useState(false)
   const { enviando, error, enviar } = useEnvio(onGuardado)
 
   function cambiarTipo(t) {
     setTipo(t)
     if (t === 'hidratacion') setHoras(['08:00', '14:00', '20:00'])
     if (t === 'comida') setHoras(['08:00', '18:00'])
+  }
+
+  function borrar() {
+    if (!confirmar) return setConfirmar(true)
+    enviar(async () => {
+      check(await supabase.from('routines').delete().eq('id', inicial.id))
+      return 'Rutina borrada'
+    })
   }
 
   return (
@@ -283,27 +298,30 @@ export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
           const esBano = tipo === 'bano'
           const horasOk = esBano ? [] : [...new Set(horas.filter(Boolean))].sort()
           const proxima = esBano ? proximoBano(ultimoBano, Number(cada)) : proximaHora(horasOk)
-          const { data, error } = await supabase
-            .from('routines')
-            .insert({
-              pet_id: petId,
-              kind: tipo,
-              label: etiqueta.trim() || null,
-              amount: cantidad.trim() || null,
-              times: horasOk,
-              every_days: esBano ? Number(cada) : null,
-              next_due_at: proxima?.toISOString() ?? null,
-              notify: avisar,
-              tz: zonaHoraria(),
-            })
-            .select('id')
-            .single()
-          if (error) throw error
-          if (esBano) {
-            const done = new Date(`${ultimoBano}T10:00:00`)
-            check(await supabase.from('routine_logs').insert({ routine_id: data.id, pet_id: petId, done_at: done.toISOString() }))
+          const fila = {
+            kind: tipo,
+            label: etiqueta.trim() || null,
+            amount: esBano ? null : cantidad.trim() || null,
+            times: horasOk,
+            every_days: esBano ? Number(cada) : null,
+            next_due_at: proxima?.toISOString() ?? null,
+            notify: avisar,
+            tz: zonaHoraria(),
           }
-          return 'Rutina creada'
+          let id = inicial?.id
+          if (editando) {
+            check(await supabase.from('routines').update(fila).eq('id', id))
+          } else {
+            const { data, error } = await supabase.from('routines').insert({ ...fila, pet_id: petId }).select('id').single()
+            if (error) throw error
+            id = data.id
+          }
+          // Baño: el último baño se guarda como un "Hecho" en esa fecha
+          if (esBano && (!editando || ultimoBano !== ultimoBanoInicial || !ultimo)) {
+            const done = new Date(`${ultimoBano}T10:00:00`)
+            check(await supabase.from('routine_logs').insert({ routine_id: id, pet_id: petId, done_at: done.toISOString() }))
+          }
+          return editando ? 'Cambios guardados' : 'Rutina creada'
         }, (e) => (String(e?.message).includes('tz') ? 'Falta actualizar la base de datos (0005_rutinas_y_limite.sql).' : null))
       }}
     >
@@ -378,7 +396,12 @@ export function FormRutina({ petId, tipoInicial = 'comida', onGuardado }) {
       </label>
 
       <MensajeError texto={error} />
-      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : 'Crear rutina'}</button>
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear rutina'}</button>
+      {editando && (
+        <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
+          {confirmar ? 'Sí, borrar esta rutina' : 'Borrar rutina'}
+        </button>
+      )}
     </form>
   )
 }

@@ -24,6 +24,7 @@ export async function estadoNativo() {
 
 export async function activarNativo() {
   const { display } = await LocalNotifications.requestPermissions()
+  window.dispatchEvent(new Event('avisos-cambio'))
   if (display !== 'granted') return display === 'denied' ? 'bloqueado' : 'inactivo'
   await sincronizarAvisos()
   return 'activo'
