@@ -115,14 +115,47 @@ const TIPOS_TRAT = {
 }
 export { TIPOS_TRAT }
 
+// inicial: el registro existente (para editarlo o borrarlo). Sin inicial: uno nuevo.
 export function FormTratamiento({ petId, inicial, onGuardado }) {
+  const editando = Boolean(inicial?.id)
   const [tipo, setTipo] = useState(inicial?.kind ?? 'desparasitacion_interna')
   const [nombre, setNombre] = useState(inicial?.name ?? '')
-  const [fecha, setFecha] = useState(hoyISO())
-  const [cada, setCada] = useState(inicial?.every_days ? String(inicial.every_days) : '90')
+  const [fecha, setFecha] = useState(inicial?.started_on ?? hoyISO())
+  const [cada, setCada] = useState(inicial ? (inicial.every_days ? String(inicial.every_days) : '') : '90')
   const [dosis, setDosis] = useState(inicial?.dose ?? '')
-  const [notas, setNotas] = useState('')
+  const [notas, setNotas] = useState(inicial?.notes ?? '')
+  const [confirmar, setConfirmar] = useState(false)
   const { enviando, error, enviar } = useEnvio(onGuardado)
+
+  function fila() {
+    return {
+      kind: tipo,
+      name: nombre.trim() || TIPOS_TRAT[tipo],
+      dose: dosis.trim() || null,
+      started_on: fecha,
+      every_days: Number(cada) || null,
+      next_due_on: Number(cada) ? aISO(sumarDias(fecha, Number(cada))) : null,
+      notes: notas.trim() || null,
+    }
+  }
+
+  // Repetir: misma pauta, aplicada hoy
+  function anotarOtraVez() {
+    enviar(async () => {
+      const f = { ...fila(), started_on: hoyISO(), notes: null }
+      f.next_due_on = f.every_days ? aISO(sumarDias(hoyISO(), f.every_days)) : null
+      check(await supabase.from('treatments').insert({ ...f, pet_id: petId }))
+      return f.next_due_on ? `Anotado hoy. La siguiente toca el ${fechaCorta(f.next_due_on)}` : 'Anotado hoy'
+    })
+  }
+
+  function borrar() {
+    if (!confirmar) return setConfirmar(true)
+    enviar(async () => {
+      check(await supabase.from('treatments').delete().eq('id', inicial.id))
+      return 'Tratamiento borrado'
+    })
+  }
 
   const cadaN = Number(cada) || null
   const proxima = cadaN ? aISO(sumarDias(fecha, cadaN)) : null
@@ -133,19 +166,11 @@ export function FormTratamiento({ petId, inicial, onGuardado }) {
       onSubmit={(e) => {
         e.preventDefault()
         enviar(async () => {
-          const nombreFinal = nombre.trim() || TIPOS_TRAT[tipo]
-          check(
-            await supabase.from('treatments').insert({
-              pet_id: petId,
-              kind: tipo,
-              name: nombreFinal,
-              dose: dosis.trim() || null,
-              started_on: fecha,
-              every_days: cadaN,
-              next_due_on: proxima,
-              notes: notas.trim() || null,
-            }),
-          )
+          if (editando) {
+            check(await supabase.from('treatments').update(fila()).eq('id', inicial.id))
+            return 'Cambios guardados'
+          }
+          check(await supabase.from('treatments').insert({ ...fila(), pet_id: petId }))
           return proxima ? `Anotado. La siguiente toca el ${fechaCorta(proxima)}` : 'Anotado'
         })
       }}
@@ -180,7 +205,17 @@ export function FormTratamiento({ petId, inicial, onGuardado }) {
         <textarea id="t-notas" className="input" rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} />
       </div>
       <MensajeError texto={error} />
-      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : '+ Anotar'}</button>
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : '+ Anotar'}</button>
+      {editando && (
+        <>
+          <button type="button" className="btn btn-ghost" disabled={enviando} onClick={anotarOtraVez}>
+            Se lo di hoy otra vez
+          </button>
+          <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
+            {confirmar ? 'Sí, borrar este registro' : 'Borrar'}
+          </button>
+        </>
+      )}
     </form>
   )
 }

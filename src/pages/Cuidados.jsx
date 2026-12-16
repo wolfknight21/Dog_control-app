@@ -12,6 +12,7 @@ import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { supabase } from '../lib/supabase.js'
 
 const PRONTO = 14
+const MAX_TRATAMIENTOS = 10 // en la lista; el historial completo queda en el carné
 
 function estado(dias) {
   if (dias === null) return 'neutro'
@@ -73,7 +74,13 @@ export default function Cuidados() {
   }, [location, navigate])
 
   const vacunas = useMemo(() => (d ? agrupar(d.vacunas, 'applied_on') : []), [d])
-  const tratamientos = useMemo(() => (d ? agrupar(d.tratamientos, 'started_on') : []), [d])
+  const tratamientosTodos = useMemo(() => (d ? agrupar(d.tratamientos, 'started_on') : []), [d])
+  // Solo los 10 más recientes (por la última vez que se dio); los más viejos salen de la lista
+  const tratamientos = useMemo(() => {
+    const recientes = [...tratamientosTodos].sort((a, b) => (a.ultima.started_on < b.ultima.started_on ? 1 : -1)).slice(0, MAX_TRATAMIENTOS)
+    return tratamientosTodos.filter((g) => recientes.includes(g))
+  }, [tratamientosTodos])
+  const ocultos = tratamientosTodos.length - tratamientos.length
   const cerrarToast = useCallback(() => setToast(''), [])
 
   if (error) return <p className="notice notice-error">{error}</p>
@@ -211,6 +218,13 @@ export default function Cuidados() {
               </button>
             </li>
           ))}
+          {ocultos > 0 && (
+            <li className="row">
+              <Link to={`/mascotas/${pet.id}/carne`} className="muted">
+                {ocultos === 1 ? '1 tratamiento más antiguo' : `${ocultos} tratamientos más antiguos`} en el carné
+              </Link>
+            </li>
+          )}
           <li>
             <button className="row row-boton" onClick={() => setHoja({ tipo: 'peso' })}>
               <span className="badge badge-ambar"><Bascula /></span>
@@ -301,11 +315,11 @@ export default function Cuidados() {
 
       <Hoja
         abierta={Boolean(hoja)}
-        titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
+        titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : hoja?.tipo === 'tratamiento' && hoja.inicial ? 'Editar tratamiento' : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
         onCerrar={() => setHoja(null)}
       >
         {hoja?.tipo === 'vacuna' && <FormVacuna petId={pet.id} vacunas={d.vacunas} nombreInicial={hoja.nombre} onGuardado={guardado} />}
-        {hoja?.tipo === 'tratamiento' && <FormTratamiento petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
+        {hoja?.tipo === 'tratamiento' && <FormTratamiento key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
         {hoja?.tipo === 'peso' && <FormPeso petId={pet.id} ultimo={ultimoPeso} onGuardado={guardado} />}
         {hoja?.tipo === 'recordatorio' && <FormRecordatorio key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
         {hoja?.tipo === 'rutina' && <FormRutina petId={pet.id} tipoInicial={hoja.tipoRutina} onGuardado={guardado} />}
