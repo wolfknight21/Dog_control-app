@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { activarNativo, estadoNativo } from '../lib/avisosNativos.js'
+import { abrirAjustesAvisos } from '../lib/impresion.js'
 import { esNativo } from '../lib/plataforma.js'
 import { activarAvisos, estadoAvisos } from '../lib/push.js'
 import { Campana } from './Iconos.jsx'
@@ -40,6 +41,9 @@ export default function AvisoActivar() {
       </div>
       {estado === 'inactivo' && (
         <button className="btn btn-chico" disabled={ocupado} onClick={activar}>Activar</button>
+      )}
+      {estado === 'bloqueado' && esNativo && (
+        <button className="btn btn-chico" onClick={() => abrirAjustesAvisos().catch(() => {})}>Ajustes</button>
       )}
     </div>
   )

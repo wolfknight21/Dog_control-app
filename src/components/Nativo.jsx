@@ -5,6 +5,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { activarNativo, cancelarTodos, estadoNativo, sincronizarAvisos } from '../lib/avisosNativos.js'
 import { esNativo } from '../lib/plataforma.js'
+import PedirAvisos from './PedirAvisos.jsx'
 
 // Solo hace algo dentro del APK: botón atrás, toques en avisos y reprogramación.
 export default function Nativo() {
@@ -38,5 +39,5 @@ export default function Nativo() {
     })
   }, [session])
 
-  return null
+  return esNativo && session ? <PedirAvisos /> : null
 }

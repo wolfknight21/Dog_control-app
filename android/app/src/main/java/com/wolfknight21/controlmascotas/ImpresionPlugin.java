@@ -1,6 +1,8 @@
 package com.wolfknight21.controlmascotas;
 
 import android.content.Context;
+import android.content.Intent;
+import android.provider.Settings;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
@@ -35,5 +37,19 @@ public class ImpresionPlugin extends Plugin {
                 call.reject("No se pudo abrir la impresión: " + e.getMessage());
             }
         });
+    }
+
+    /** Abre la pantalla de notificaciones de esta app en los ajustes de Android. */
+    @PluginMethod
+    public void abrirAjustesAvisos(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("No se pudieron abrir los ajustes: " + e.getMessage());
+        }
     }
 }

@@ -9,3 +9,8 @@ export async function imprimir(titulo) {
   if (!esNativo) return window.print()
   await Impresion.imprimir({ titulo })
 }
+
+// Abre Ajustes > Apps > Control de mascotas > Notificaciones (solo APK)
+export function abrirAjustesAvisos() {
+  return Impresion.abrirAjustesAvisos()
+}
