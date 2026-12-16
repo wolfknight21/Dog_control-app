@@ -1,12 +1,15 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider.jsx'
 
 // Aquí llega el enlace del correo de confirmación.
 export default function CuentaConfirmada() {
   const { session } = useAuth()
+  const [guardado] = useState(() => sessionStorage.getItem('llegada-confirmacion') || '')
+  useEffect(() => sessionStorage.removeItem('llegada-confirmacion'), [])
   const hash = new URLSearchParams(window.location.hash.slice(1))
   const query = new URLSearchParams(window.location.search)
-  const error = hash.get('error_description') || query.get('error_description')
+  const error = hash.get('error_description') || query.get('error_description') || new URLSearchParams(guardado.replace(/^[#?]/, '').replace('?', '&')).get('error_description')
 
   return (
     <main className="app" style={{ justifyContent: 'center', textAlign: 'center' }}>

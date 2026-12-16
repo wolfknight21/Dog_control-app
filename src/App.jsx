@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthProvider.jsx'
 import Layout from './components/Layout.jsx'
 import Nativo from './components/Nativo.jsx'
@@ -19,6 +19,11 @@ function Protegida({ children }) {
 
 export default function App() {
   const { session } = useAuth()
+  const { pathname } = useLocation()
+  // Llegamos del enlace del correo pero a otra ruta (Site URL): mostramos el mensaje de éxito
+  if (sessionStorage.getItem('llegada-confirmacion') && pathname !== '/cuenta-confirmada') {
+    return <Navigate to="/cuenta-confirmada" replace />
+  }
   return (
     <>
     <Nativo />
