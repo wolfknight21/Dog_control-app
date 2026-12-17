@@ -14,6 +14,9 @@ import CurvaPeso from '../components/CurvaPeso.jsx'
 import FotoDiario from '../components/FotoDiario.jsx'
 import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { supabase } from '../lib/supabase.js'
+import { useAuth } from '../auth/AuthProvider.jsx'
+import Familia from '../components/Familia.jsx'
+import { integrantes, nombreDe } from '../lib/familia.js'
 
 const PRONTO = 14
 const MAX_TRATAMIENTOS = 10 // en la lista; el historial completo queda en el carné
@@ -51,24 +54,32 @@ export default function Cuidados() {
   const [error, setError] = useState('')
   const [hoja, setHoja] = useState(null) // { tipo, ...extra }
   const [toast, setToast] = useState(location.state?.aviso ?? '')
+  const { session } = useAuth()
+  const uid = session?.user.id
 
   const cargar = useCallback(async () => {
-    const [pet, vac, trat, peso, rut, logs, rec, recTotal, diario] = await Promise.all([
+    const [pet, vac, trat, peso, rut, logs, rec, recTotal, diario, familia] = await Promise.all([
       supabase.from('pets').select('*').eq('id', id).single(),
       supabase.from('vaccines').select('*').eq('pet_id', id),
       supabase.from('treatments').select('*').eq('pet_id', id),
       supabase.from('weights').select('*').eq('pet_id', id).order('measured_on', { ascending: false }).order('created_at', { ascending: false }).limit(60),
       supabase.from('routines').select('*').eq('pet_id', id).eq('active', true).order('created_at'),
-      supabase.from('routine_logs').select('routine_id, done_at').eq('pet_id', id).order('done_at', { ascending: false }).limit(200),
+      supabase.from('routine_logs').select('routine_id, done_at, owner_id').eq('pet_id', id).order('done_at', { ascending: false }).limit(200),
       supabase.from('reminders').select('*').eq('pet_id', id).eq('done', false).order('remind_at'),
-      supabase.from('reminders').select('id', { count: 'exact', head: true }).eq('done', false),
+      supabase.from('reminders').select('id', { count: 'exact', head: true }).eq('done', false).eq('owner_id', uid),
       supabase.from('journal_entries').select('*').eq('pet_id', id).order('happened_on', { ascending: false }).order('created_at', { ascending: false }),
+      integrantes(id),
     ])
     if (pet.error) return setError('No encontramos esta mascota.')
     const ultimoLog = {}
-    for (const l of logs.data ?? []) ultimoLog[l.routine_id] ??= l.done_at
-    setD({ pet: pet.data, vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: peso.data ?? [], rutinas: rut.data ?? [], ultimoLog, recordatorios: rec.data ?? [], recordatoriosTotal: recTotal.count ?? 0, diario: diario.data ?? [] })
-  }, [id])
+    const ultimoPor = {}
+    for (const l of logs.data ?? []) {
+      if (ultimoLog[l.routine_id]) continue
+      ultimoLog[l.routine_id] = l.done_at
+      ultimoPor[l.routine_id] = l.owner_id
+    }
+    setD({ pet: pet.data, vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: peso.data ?? [], rutinas: rut.data ?? [], ultimoLog, recordatorios: rec.data ?? [], recordatoriosTotal: recTotal.count ?? 0, diario: diario.data ?? [], familia, ultimoPor })
+  }, [id, uid])
 
   useEffect(() => {
     cargar()
@@ -93,6 +104,14 @@ export default function Cuidados() {
 
   const { pet, pesos, rutinas, ultimoLog } = d
   const ultimoPeso = pesos[0]
+  const esDueno = pet.owner_id === uid
+  const persona = (userId) => nombreDe(d.familia?.find((i) => i.user_id === userId))
+  // Lo que anotó otra persona solo lo cambia ella o el dueño
+  const permiso = (fila) => {
+    const propio = esDueno || !fila?.owner_id || fila.owner_id === uid
+    return { editar: propio, borrar: propio, autor: persona(fila?.owner_id) }
+  }
+  const compartida = (d.familia?.length ?? 1) > 1
   const brusco = cambioBrusco(pesos)
   const pendientes = [...vacunas, ...tratamientos].filter((g) => g.dias !== null && g.dias <= PRONTO)
   const vencidos = pendientes.filter((g) => g.dias < 0)
@@ -112,12 +131,22 @@ export default function Cuidados() {
   }
 
   async function hecho(r) {
-    const ahora = new Date()
-    await supabase.from('routine_logs').insert({ routine_id: r.id, pet_id: pet.id, done_at: ahora.toISOString() })
-    if (r.kind === 'bano' && r.every_days) {
-      await supabase.from('routines').update({ next_due_at: proximoBano(ahora, r.every_days).toISOString() }).eq('id', r.id)
+    // En la base de datos, con candado: si otra persona lo acaba de marcar no se duplica
+    const { data, error } = await supabase.rpc('marcar_hecho', { r: r.id })
+    if (error) {
+      // Sin la migración 0007: como antes
+      const ahora = new Date()
+      await supabase.from('routine_logs').insert({ routine_id: r.id, pet_id: pet.id, done_at: ahora.toISOString() })
+      if (r.kind === 'bano' && r.every_days) {
+        await supabase.from('routines').update({ next_due_at: proximoBano(ahora, r.every_days).toISOString() }).eq('id', r.id)
+      }
     }
-    setToast(r.kind === 'bano' ? `Baño anotado. El siguiente toca en ${r.every_days} días` : 'Anotado')
+    const fila = data?.[0]
+    if (fila && !fila.nuevo) {
+      setToast(fila.por === uid ? `Ya lo habías marcado a las ${horaCorta(fila.done_at)}` : `Ya lo hizo ${persona(fila.por)} a las ${horaCorta(fila.done_at)}`)
+    } else {
+      setToast(r.kind === 'bano' ? `Baño anotado. El siguiente toca en ${r.every_days} días` : 'Anotado')
+    }
     cargar()
     sincronizarAvisos()
   }
@@ -148,8 +177,8 @@ export default function Cuidados() {
         </div>
         <Avatar ruta={pet.photo_path} nombre={pet.name} tam={88} anillo />
       </section>
-      <div className="dos-col">
-        <Link to={`/mascotas/${pet.id}/editar`} className="btn btn-secundario">Editar perfil</Link>
+      <div className={esDueno ? 'dos-col' : 'stack'}>
+        {esDueno && <Link to={`/mascotas/${pet.id}/editar`} className="btn btn-secundario">Editar perfil</Link>}
         <button className="btn btn-ghost" onClick={() => setHoja({ tipo: 'peso' })}>Anotar peso</button>
       </div>
 
@@ -180,6 +209,18 @@ export default function Cuidados() {
         </span>
         <Flecha />
       </Link>
+      <button className="list row row-boton" onClick={() => setHoja({ tipo: 'familia' })}>
+        <span className="badge badge-azul" aria-hidden="true">{compartida ? d.familia.length : '+'}</span>
+        <span className="row-body">
+          <span className="row-title">Quién cuida a {pet.name}</span>
+          <span className="muted">
+            {compartida
+              ? d.familia.map((i) => (i.es_yo ? 'Tú' : nombreDe(i))).join(', ')
+              : esDueno ? 'Invita a tu familia para que anoten y marquen Hecho' : 'Solo tú'}
+          </span>
+        </span>
+        <Flecha />
+      </button>
       </div>
       </div>
 
@@ -361,7 +402,12 @@ export default function Cuidados() {
                     <span className="row-body">
                       <span className="row-title">{nombre}</span>
                       <span className="muted">{detalle.filter(Boolean).join(' · ')}</span>
-                      {ultimoLog[r.id] && <span className="muted">Última vez: {fechaCorta(ultimoLog[r.id])}, {horaCorta(ultimoLog[r.id])}</span>}
+                      {ultimoLog[r.id] && (
+                        <span className="muted">
+                          Última vez: {fechaCorta(ultimoLog[r.id])}, {horaCorta(ultimoLog[r.id])}
+                          {compartida && d.ultimoPor[r.id] && ` · ${d.ultimoPor[r.id] === uid ? 'tú' : persona(d.ultimoPor[r.id])}`}
+                        </span>
+                      )}
                       {comida && <span className={comida.quedan <= 5 ? 'texto-alerta' : 'muted'}>{textoComida(comida)}</span>}
                       {!r.notify && <span className="muted">Sin aviso</span>}
                     </span>
@@ -383,15 +429,16 @@ export default function Cuidados() {
 
       <Hoja
         abierta={Boolean(hoja)}
-        titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : hoja?.tipo === 'tratamiento' && hoja.inicial ? 'Editar tratamiento' : hoja?.tipo === 'rutina' && hoja.inicial ? 'Editar rutina' : hoja?.tipo === 'diario' ? (hoja.inicial ? 'Editar nota' : 'Nueva nota del diario') : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
+        titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : hoja?.tipo === 'tratamiento' && hoja.inicial ? 'Editar tratamiento' : hoja?.tipo === 'rutina' && hoja.inicial ? 'Editar rutina' : hoja?.tipo === 'diario' ? (hoja.inicial ? 'Editar nota' : 'Nueva nota del diario') : hoja?.tipo === 'familia' ? `Quién cuida a ${pet.name}` : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
         onCerrar={() => setHoja(null)}
       >
         {hoja?.tipo === 'vacuna' && <FormVacuna petId={pet.id} vacunas={d.vacunas} nombreInicial={hoja.nombre} onGuardado={guardado} />}
-        {hoja?.tipo === 'tratamiento' && <FormTratamiento key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
+        {hoja?.tipo === 'tratamiento' && <FormTratamiento key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} permiso={permiso(hoja.inicial)} onGuardado={guardado} />}
         {hoja?.tipo === 'peso' && <FormPeso petId={pet.id} ultimo={ultimoPeso} onGuardado={guardado} />}
-        {hoja?.tipo === 'recordatorio' && <FormRecordatorio key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
-        {hoja?.tipo === 'diario' && <FormDiario key={hoja.inicial?.id ?? 'nueva'} petId={pet.id} inicial={hoja.inicial} onGuardado={guardado} />}
-        {hoja?.tipo === 'rutina' && <FormRutina key={hoja.inicial?.id ?? 'nueva'} petId={pet.id} tipoInicial={hoja.tipoRutina} inicial={hoja.inicial} ultimo={hoja.inicial ? ultimoLog[hoja.inicial.id] : null} onGuardado={guardado} />}
+        {hoja?.tipo === 'recordatorio' && <FormRecordatorio key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} permiso={permiso(hoja.inicial)} onGuardado={guardado} />}
+        {hoja?.tipo === 'diario' && <FormDiario key={hoja.inicial?.id ?? 'nueva'} petId={pet.id} inicial={hoja.inicial} permiso={permiso(hoja.inicial)} onGuardado={guardado} />}
+        {hoja?.tipo === 'familia' && <Familia pet={pet} lista={d.familia} esDueno={esDueno} onCambio={cargar} onAviso={setToast} />}
+        {hoja?.tipo === 'rutina' && <FormRutina key={hoja.inicial?.id ?? 'nueva'} petId={pet.id} tipoInicial={hoja.tipoRutina} inicial={hoja.inicial} ultimo={hoja.inicial ? ultimoLog[hoja.inicial.id] : null} permiso={permiso(hoja.inicial)} onGuardado={guardado} />}
       </Hoja>
 
       <Toast mensaje={toast} onCerrar={cerrarToast} />

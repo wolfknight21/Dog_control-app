@@ -119,7 +119,15 @@ const TIPOS_TRAT = {
 export { TIPOS_TRAT }
 
 // inicial: el registro existente (para editarlo o borrarlo). Sin inicial: uno nuevo.
-export function FormTratamiento({ petId, inicial, onGuardado }) {
+// Cuando quien mira no puede cambiar lo que otra persona anotó
+function NotaPermiso({ permiso }) {
+  if (!permiso || permiso.editar) return null
+  return <p className="notice notice-alerta">Lo anotó {permiso.autor}. Solo esa persona o el dueño pueden cambiarlo.</p>
+}
+
+const TODO = { editar: true, borrar: true }
+
+export function FormTratamiento({ petId, inicial, permiso = TODO, onGuardado }) {
   const editando = Boolean(inicial?.id)
   const [tipo, setTipo] = useState(inicial?.kind ?? 'desparasitacion_interna')
   const [nombre, setNombre] = useState(inicial?.name ?? '')
@@ -208,15 +216,20 @@ export function FormTratamiento({ petId, inicial, onGuardado }) {
         <textarea id="t-notas" className="input" rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} />
       </div>
       <MensajeError texto={error} />
-      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : '+ Anotar'}</button>
+      <NotaPermiso permiso={editando ? permiso : null} />
+      {(!editando || permiso.editar) && (
+        <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : '+ Anotar'}</button>
+      )}
       {editando && (
         <>
           <button type="button" className="btn btn-ghost" disabled={enviando} onClick={anotarOtraVez}>
             Se lo di hoy otra vez
           </button>
-          <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
-            {confirmar ? 'Sí, borrar este registro' : 'Borrar'}
-          </button>
+          {permiso.borrar && (
+            <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
+              {confirmar ? 'Sí, borrar este registro' : 'Borrar'}
+            </button>
+          )}
         </>
       )}
     </form>
@@ -262,7 +275,7 @@ export function FormPeso({ petId, ultimo, onGuardado }) {
 }
 
 // inicial: la rutina existente (para verla, editarla o borrarla). ultimo: su último "Hecho".
-export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, onGuardado }) {
+export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, permiso = TODO, onGuardado }) {
   const editando = Boolean(inicial?.id)
   const tipoBase = inicial?.kind ?? tipoInicial
   const [tipo, setTipo] = useState(tipoBase)
@@ -434,7 +447,7 @@ export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, onG
 
       <MensajeError texto={error} />
       <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear rutina'}</button>
-      {editando && (
+      {editando && permiso.borrar && (
         <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
           {confirmar ? 'Sí, borrar esta rutina' : 'Borrar rutina'}
         </button>
@@ -450,7 +463,7 @@ function aHoraLocal(iso) {
   return `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`
 }
 
-export function FormRecordatorio({ petId, inicial, onGuardado }) {
+export function FormRecordatorio({ petId, inicial, permiso = TODO, onGuardado }) {
   const editando = Boolean(inicial)
   const [titulo, setTitulo] = useState(inicial?.title ?? '')
   const [fecha, setFecha] = useState(inicial ? aISO(new Date(inicial.remind_at)) : aISO(sumarDias(new Date(), 1)))
@@ -512,7 +525,7 @@ export function FormRecordatorio({ petId, inicial, onGuardado }) {
       </div>
       <MensajeError texto={error} />
       <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : '+ Crear recordatorio'}</button>
-      {editando && (
+      {editando && permiso.borrar && (
         <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
           {confirmar ? 'Sí, borrar este recordatorio' : 'Borrar recordatorio'}
         </button>
@@ -522,7 +535,7 @@ export function FormRecordatorio({ petId, inicial, onGuardado }) {
 }
 
 // Diario de salud: qué pasó, cuándo y una foto opcional
-export function FormDiario({ petId, inicial, onGuardado }) {
+export function FormDiario({ petId, inicial, permiso = TODO, onGuardado }) {
   const editando = Boolean(inicial?.id)
   const [fecha, setFecha] = useState(inicial?.happened_on ?? hoyISO())
   const [texto, setTexto] = useState(inicial?.text ?? '')
@@ -586,8 +599,11 @@ export function FormDiario({ petId, inicial, onGuardado }) {
         )}
       </div>
       <MensajeError texto={error} />
-      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Anotar en el diario'}</button>
-      {editando && (
+      <NotaPermiso permiso={editando ? permiso : null} />
+      {(!editando || permiso.editar) && (
+        <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Anotar en el diario'}</button>
+      )}
+      {editando && permiso.borrar && (
         <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
           {confirmar ? 'Sí, borrar esta nota' : 'Borrar nota'}
         </button>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { activarNativo, avisoDePruebaNativo, pedirHoraExacta } from '../lib/avisosNativos.js'
 import { avisarCambioAvisos, useEstadoAvisos } from '../lib/useEstadoAvisos.js'
@@ -22,6 +22,27 @@ export default function Ajustes() {
   const [tema, setTemaLocal] = useState(getTheme())
   const { avisos, setAvisos, exacta } = useEstadoAvisos()
   const [ocupado, setOcupado] = useState(false)
+  const [nombre, setNombre] = useState('')
+  const [nombreGuardado, setNombreGuardado] = useState('')
+  const [estadoNombre, setEstadoNombre] = useState('')
+
+  useEffect(() => {
+    if (!session) return
+    supabase.from('profiles').select('name').eq('id', session.user.id).maybeSingle().then(({ data }) => {
+      setNombre(data?.name ?? '')
+      setNombreGuardado(data?.name ?? '')
+    })
+  }, [session])
+
+  async function guardarNombre(e) {
+    e.preventDefault()
+    setEstadoNombre('Guardando…')
+    const limpio = nombre.trim() || null
+    const { error } = await supabase.from('profiles').upsert({ id: session.user.id, name: limpio, updated_at: new Date().toISOString() })
+    if (error) return setEstadoNombre(error.message?.includes('profiles') ? 'Falta actualizar la base de datos (0007_familia.sql).' : 'No se guardó. Intenta otra vez.')
+    setNombreGuardado(limpio ?? '')
+    setEstadoNombre('Guardado')
+  }
   const [error, setError] = useState('')
 
   function cambiarTema(e) {
@@ -53,6 +74,16 @@ export default function Ajustes() {
             <div className="row-title">Cuenta</div>
             <div className="muted">{session?.user.email}</div>
           </div>
+        </li>
+        <li>
+          <form className="row" onSubmit={guardarNombre}>
+            <div className="row-body">
+              <label htmlFor="mi-nombre" className="row-title">Tu nombre</label>
+              <div className="muted">{estadoNombre || 'Así te ven quienes cuidan contigo'}</div>
+            </div>
+            <input id="mi-nombre" className="input input-chico" maxLength={40} placeholder="Ana" value={nombre} onChange={(e) => { setNombre(e.target.value); setEstadoNombre('') }} />
+            {nombre.trim() !== nombreGuardado && <button className="btn btn-chico">Guardar</button>}
+          </form>
         </li>
         <li className="row">
           <div className="row-body">

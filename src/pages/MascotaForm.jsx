@@ -14,6 +14,9 @@ export default function MascotaForm() {
   const archivoRef = useRef(null)
 
   const [datos, setDatos] = useState(vacio)
+  const [original, setOriginal] = useState(vacio)
+  const [version, setVersion] = useState(null) // updated_at al abrir: para no pisar cambios de otra persona
+  const [esDueno, setEsDueno] = useState(true)
   const [rutaActual, setRutaActual] = useState(null)
   const [archivo, setArchivo] = useState(null)
   const [vistaPrevia, setVistaPrevia] = useState(null)
@@ -31,8 +34,12 @@ export default function MascotaForm() {
       .single()
       .then(({ data, error }) => {
         if (error) return setError('No encontramos esta mascota.')
-        setDatos(Object.fromEntries(Object.keys(vacio).map((k) => [k, data[k] ?? ''])))
+        const valores = Object.fromEntries(Object.keys(vacio).map((k) => [k, data[k] ?? '']))
+        setDatos(valores)
+        setOriginal(valores)
+        setVersion(data.updated_at ?? null)
         setRutaActual(data.photo_path)
+        supabase.auth.getUser().then(({ data: u }) => setEsDueno(u.user?.id === data.owner_id))
       })
   }, [id, editando])
 
@@ -63,14 +70,26 @@ export default function MascotaForm() {
     e.preventDefault()
     setGuardando(true)
     setError('')
+    const limpio = (v) => (typeof v === 'string' ? v.trim() || null : v)
+    // Al editar mandamos solo lo que cambió, así no se pisa lo que otra persona cambió en otros campos
     const fila = Object.fromEntries(
-      Object.entries(datos).map(([k, v]) => [k, typeof v === 'string' ? v.trim() || null : v]),
+      Object.entries(datos)
+        .filter(([k, v]) => !editando || limpio(v) !== limpio(original[k]))
+        .map(([k, v]) => [k, limpio(v)]),
     )
     try {
       let petId = id
       if (editando) {
-        const { error } = await supabase.from('pets').update(fila).eq('id', id)
-        if (error) throw error
+        if (Object.keys(fila).length) {
+          let q = supabase.from('pets').update(fila).eq('id', id)
+          if (version) q = q.eq('updated_at', version)
+          const { data, error } = await q.select('id')
+          if (error) throw error
+          if (!data?.length) {
+            setGuardando(false)
+            return setError('Alguien cambió el perfil mientras lo editabas. Sal y vuelve a entrar para ver sus cambios, y luego guarda los tuyos.')
+          }
+        }
       } else {
         const { data, error } = await supabase.from('pets').insert(fila).select('id').single()
         if (error) throw error
@@ -113,6 +132,19 @@ export default function MascotaForm() {
     await borrarFotos((notas ?? []).map((n) => n.photo_path)).catch(() => {})
     sincronizarAvisos()
     navigate('/', { replace: true })
+  }
+
+  if (editando && !esDueno) {
+    return (
+      <>
+        <header className="topbar">
+          <Link to={`/mascotas/${id}`} className="volver" aria-label="Volver">‹</Link>
+          <span className="titulo-pantalla">Editar perfil</span>
+          <span style={{ width: 32 }} />
+        </header>
+        <p className="notice notice-alerta">Solo el dueño puede cambiar el perfil. Tú puedes anotar vacunas, pesos, notas y marcar lo que hagas.</p>
+      </>
+    )
   }
 
   const hayFoto = vistaPrevia || (rutaActual && !quitarFoto)

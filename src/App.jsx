@@ -9,6 +9,7 @@ import Carne from './pages/Carne.jsx'
 import Cuidados from './pages/Cuidados.jsx'
 import CuentaConfirmada from './pages/CuentaConfirmada.jsx'
 import MascotaForm from './pages/MascotaForm.jsx'
+import Unirse from './pages/Unirse.jsx'
 
 function Protegida({ children }) {
   const { session, loading } = useAuth()
@@ -29,6 +30,7 @@ export default function App() {
     <Nativo />
     <Routes>
       <Route path="/cuenta-confirmada" element={<CuentaConfirmada />} />
+      <Route path="/unirse/:codigo" element={<Unirse />} />
       <Route path="/entrar" element={session ? <Navigate to="/" replace /> : <Login />} />
       <Route
         element={

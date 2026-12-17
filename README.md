@@ -34,7 +34,7 @@ npm run dev
 ## Base de datos
 
 1. Entra a tu proyecto en Supabase, abre **SQL Editor**.
-2. Pega y corre, en orden, los archivos de `supabase/migrations/`: `0001_inicial.sql`, `0002_fotos.sql` (bucket de fotos), `0004_recordatorios.sql` (recordatorios con día y hora), `0005_rutinas_y_limite.sql` (zona horaria de rutinas y máximo 10 recordatorios pendientes), `0006_comida_y_diario.sql` (saco de comida y diario de salud). El `0003_avisos.sql` es solo para avisos en la web.
+2. Pega y corre, en orden, los archivos de `supabase/migrations/`: `0001_inicial.sql`, `0002_fotos.sql` (bucket de fotos), `0004_recordatorios.sql` (recordatorios con día y hora), `0005_rutinas_y_limite.sql` (zona horaria de rutinas y máximo 10 recordatorios pendientes), `0006_comida_y_diario.sql` (saco de comida y diario de salud), `0007_familia.sql` (cuidar en familia, y arreglos de condiciones de carrera). El `0003_avisos.sql` es solo para avisos en la web.
 3. En **Authentication > URL Configuration**, agrega `http://localhost:5173` en las URLs de redirección para que funcione el correo de confirmación.
 
 Cada tabla tiene reglas RLS: cada persona solo ve y edita lo suyo.
@@ -90,13 +90,27 @@ npx cap sync android
 npx cap open android   # y dale Run en Android Studio
 ```
 
+## Cuidar en familia
+
+El dueño invita desde "Quién cuida a…" en el perfil de la mascota: se crea un código de un solo uso que vence en 48 horas. Quien lo recibe abre el enlace o escribe el código en Inicio > "Tengo un código de invitación".
+
+- **Dueño:** todo, incluso editar el perfil, invitar y quitar gente.
+- **Cuidador:** ve todo, anota, marca Hecho y Listo, y corrige o borra lo que él mismo anotó.
+
+Condiciones de carrera resueltas en `0007_familia.sql`:
+
+- "Hecho" doble: `marcar_hecho()` bloquea la rutina y, si alguien la marcó en los últimos 30 minutos, no la repite.
+- Perfil editado a la vez: se mandan solo los campos cambiados y se compara `updated_at`; si otra persona guardó antes, se avisa en vez de pisar.
+- Número de dosis: lo calcula un trigger con candado por mascota y vacuna.
+- Invitación usada por dos personas a la vez: el `UPDATE ... WHERE used_by IS NULL` deja entrar solo a una.
+
 ## Pendientes
 
 Cambios identificados, a hacer más adelante:
 
+- **Avisos desde el servidor en el APK (Firebase Cloud Messaging).** Hoy cada teléfono programa sus avisos; si otra persona ya marcó Hecho, el tuyo igual suena hasta que abras la app. Con FCM el servidor manda el aviso solo si nadie lo hizo.
+
 - **Placa QR "Si me encuentras".** Un QR para el collar que abre una página pública con foto, teléfono del dueño, alergias y medicinas, sin mostrar el resto de datos. Idea guardada para después.
 
 - **Avisos web sin duplicados (hacer al activar los avisos web).** En `enviar-avisos`, si dos ejecuciones se pisan, un recordatorio o una rutina puede avisar dos veces. Solución: "reservar" cada aviso con un `UPDATE ... WHERE notified_at IS NULL RETURNING` (o una función SQL) antes de mandarlo, igual que ya hace `avisos_enviados` con vacunas y tratamientos.
-- **Editar perfil a la vez desde dos dispositivos.** El formulario guarda todos los campos y el último en guardar pisa al otro. Solución: mandar solo los campos cambiados y avisar si alguien editó mientras tanto (columna `updated_at` y comparar antes de guardar). Importante si se agregan cuentas compartidas.
-- **Número de dosis duplicado.** `dose_number` se calcula en la app contando las dosis previas; dos registros simultáneos de la misma vacuna pueden quedar con el mismo número. Solución: calcularlo en la base de datos con un trigger.
 - **Fotos huérfanas.** Si dos dispositivos cambian la foto a la vez, una puede quedar en Storage sin usarse. Bajo impacto; se puede limpiar con una tarea periódica.
