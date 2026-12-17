@@ -332,9 +332,13 @@ export default function Cuidados() {
                     <span className="diario-texto">{n.text}</span>
                   </span>
                   {n.photo_path && <FotoDiario ruta={n.photo_path} chica />}
+                  <Flecha />
                 </button>
               </li>
             ))}
+            <li className="row">
+              <span className="muted">¿Algo mal escrito? Toca la nota para corregirla o borrarla.</span>
+            </li>
             {d.diario.length > 5 && (
               <li className="row">
                 <Link to={`/mascotas/${pet.id}/carne`} className="muted">
