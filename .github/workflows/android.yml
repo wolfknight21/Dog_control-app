@@ -3,7 +3,16 @@ name: APK Android
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'supabase/**']
+    # Solo lo que cambia la app. README, CHANGELOG, SQL y flujos de GitHub no sacan APK nuevo.
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'android/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - 'capacitor.config.json'
   workflow_dispatch:
 
 permissions:
@@ -59,7 +68,7 @@ jobs:
         id: notas
         run: |
           anterior=$(git tag -l 'apk-*' --sort=-version:refname | head -1)
-          titulo=$(git log -1 --format='%s' HEAD | cut -c1-70)
+          titulo=$(bash .github/scripts/notas.sh --titulo "$anterior" HEAD)
           echo "titulo=$titulo" >> "$GITHUB_OUTPUT"
           {
             bash .github/scripts/notas.sh "$anterior" HEAD

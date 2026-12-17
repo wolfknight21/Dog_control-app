@@ -21,7 +21,7 @@ jobs:
         run: |
           anterior=""
           for tag in $(git tag -l 'apk-*' --sort=version:refname); do
-            titulo=$(git log -1 --format='%s' "$tag" | cut -c1-70)
+            titulo=$(bash .github/scripts/notas.sh --titulo "$anterior" "$tag")
             {
               bash .github/scripts/notas.sh "$anterior" "$tag"
               echo
