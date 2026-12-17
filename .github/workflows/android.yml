@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historial y etiquetas, para las notas de la versión
 
       - uses: actions/setup-node@v4
         with:
@@ -53,22 +55,33 @@ jobs:
           name: control-mascotas-apk
           path: control-mascotas.apk
 
+      - name: Notas de la versión
+        id: notas
+        run: |
+          anterior=$(git tag -l 'apk-*' --sort=-version:refname | head -1)
+          titulo=$(git log -1 --format='%s' HEAD | cut -c1-70)
+          echo "titulo=$titulo" >> "$GITHUB_OUTPUT"
+          {
+            bash .github/scripts/notas.sh "$anterior" HEAD
+            echo
+            echo "### Instalar"
+            echo
+            echo "📲 Descarga \`control-mascotas.apk\` (abajo, en *Assets*) desde el teléfono y ábrelo para instalarlo."
+            echo "Si Android lo pide, permite *instalar apps desconocidas* para tu navegador."
+            echo
+            echo "Enlace que siempre apunta a la última versión:"
+            echo "https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk"
+            echo
+            echo "Commit ${GITHUB_SHA::7}${anterior:+, cambios desde $anterior}."
+          } > notas.md
+          cat notas.md
+
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: APK ${{ github.run_number }}
+          name: 'APK ${{ github.run_number }}: ${{ steps.notas.outputs.titulo }}'
           target_commitish: ${{ github.sha }}
           make_latest: true
-          body: |
-            **Control de mascotas para Android**, versión ${{ github.run_number }}.
-
-            📲 Descarga `control-mascotas.apk` (abajo, en *Assets*) desde el teléfono y ábrelo para instalarlo.
-            Si Android lo pide, permite *instalar apps desconocidas* para tu navegador.
-            Si tenías una versión anterior y quieres el sonido de avisos nuevo, desinstálala primero.
-
-            Enlace que siempre apunta a la última versión:
-            https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk
-
-            Generado automáticamente desde el commit ${{ github.sha }}.
+          body_path: notas.md
           files: control-mascotas.apk

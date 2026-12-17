@@ -22,7 +22,7 @@ App para llevar las vacunas, tratamientos, baños, comidas y agua de tu perro: p
 
 | | Dónde | Notas |
 |---|---|---|
-| **Android (APK)** | [control-mascotas.apk](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk) | Siempre es la versión más reciente. Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases). |
+| **Android (APK)** | [control-mascotas.apk](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk) | Siempre es la versión más reciente. Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases), y qué cambió en cada una en [CHANGELOG.md](CHANGELOG.md). |
 | **Web** | [wolfknight21.github.io/Dog_control-app](https://wolfknight21.github.io/Dog_control-app/) | Funciona en computadora y teléfono sin instalar nada. |
 
 **Instalar el APK en Android**

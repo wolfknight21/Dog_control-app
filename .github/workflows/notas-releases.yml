@@ -1,0 +1,41 @@
+name: Rehacer notas de las versiones
+
+# Se corre a mano desde Actions > "Rehacer notas de las versiones" > Run workflow.
+# Pone en cada versión apk-N el título y la lista de cambios desde la versión anterior.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Actualizar cada versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          anterior=""
+          for tag in $(git tag -l 'apk-*' --sort=version:refname); do
+            titulo=$(git log -1 --format='%s' "$tag" | cut -c1-70)
+            {
+              bash .github/scripts/notas.sh "$anterior" "$tag"
+              echo
+              echo "### Instalar"
+              echo
+              echo "📲 Descarga \`control-mascotas.apk\` (abajo, en *Assets*) desde el teléfono y ábrelo para instalarlo."
+              echo "Si Android lo pide, permite *instalar apps desconocidas* para tu navegador."
+              echo
+              echo "Enlace que siempre apunta a la última versión:"
+              echo "https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk"
+              echo
+              echo "Commit $(git rev-parse --short "$tag")${anterior:+, cambios desde $anterior}."
+            } > notas.md
+            gh release edit "$tag" --title "APK ${tag#apk-}: $titulo" --notes-file notas.md
+            echo "$tag actualizada"
+            anterior="$tag"
+          done
