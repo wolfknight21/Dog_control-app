@@ -2,6 +2,14 @@
 
 Cada versión se publica sola en [Releases](https://github.com/wolfknight21/Dog_control-app/releases) al subir cambios a `main`. La más nueva siempre está en [este enlace](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk).
 
+## [apk-19](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-19) · 17/12/2026
+
+- **README: lista de funciones y la limitación de avisos entre teléfonos en Pendientes**
+- **Versiones del APK con lista de cambios**
+  - Cada release nueva lleva título y lista de commits desde la anterior.
+  - Flujo manual para rehacer las notas de las versiones ya publicadas.
+  - CHANGELOG.md con todas las versiones.
+
 ## [apk-18](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-18) · 17/12/2026
 
 - **Mostrar quién entró: saludo en Inicio y usuario en el menú lateral**
