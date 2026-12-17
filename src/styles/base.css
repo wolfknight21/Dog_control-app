@@ -491,3 +491,31 @@ a.btn { text-decoration: none; }
 .invitacion { align-items: center; text-align: center; padding: var(--s-16); border: 1px dashed var(--line); border-radius: var(--r-md); }
 .invitacion .btn { align-self: stretch; }
 .input-chico { width: 9rem; padding: var(--s-8); }
+
+/* Usuario que entró ---------------------------------------------------------- */
+.saludo { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.usuario {
+  display: inline-flex; align-items: center; gap: var(--s-8);
+  color: var(--text-muted); font-size: var(--fs-14); text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.usuario:hover { color: var(--text); }
+.usuario-inicial {
+  width: 24px; height: 24px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--primary-soft); color: var(--primary);
+  font-size: 12px; font-weight: 700;
+}
+.tabbar-usuario { display: none; }
+
+@media (min-width: 1100px) {
+  .tabbar-inner { height: 100%; }
+  .tabbar-usuario {
+    display: flex; align-items: center; gap: var(--s-8);
+    margin-top: auto; padding: var(--s-12); border-top: 1px solid var(--line);
+    color: var(--text); text-decoration: none; min-width: 0;
+  }
+  .tabbar-usuario .row-title, .tabbar-usuario .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); }
+  .tabbar-usuario .muted { font-size: 12px; }
+  .tabbar-usuario:hover { background: var(--bg); border-radius: var(--r-sm); }
+  .tabbar-usuario .usuario-inicial { width: 32px; height: 32px; font-size: var(--fs-14); }
+}

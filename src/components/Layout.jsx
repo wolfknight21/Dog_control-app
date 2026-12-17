@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { nombreVisible, useAuth } from '../auth/AuthProvider.jsx'
 
 const tabs = [
   { to: '/', label: 'Inicio', end: true },
@@ -14,6 +15,7 @@ function anchoDe(ruta) {
 
 export default function Layout() {
   const { pathname } = useLocation()
+  const { session, nombre } = useAuth()
   return (
     <>
       <main className={`app app-con-menu app-${anchoDe(pathname)}`}>
@@ -27,6 +29,13 @@ export default function Layout() {
               {t.label}
             </NavLink>
           ))}
+          <NavLink to="/ajustes" className="tabbar-usuario" title="Tu cuenta">
+            <span className="usuario-inicial" aria-hidden="true">{nombreVisible(nombre, session).slice(0, 1).toUpperCase()}</span>
+            <span className="row-body">
+              <span className="row-title">{nombreVisible(nombre, session)}</span>
+              <span className="muted">{session?.user.email}</span>
+            </span>
+          </NavLink>
         </div>
       </nav>
     </>

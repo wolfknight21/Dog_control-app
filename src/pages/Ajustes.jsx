@@ -18,7 +18,7 @@ const TEXTO_ESTADO = {
 }
 
 export default function Ajustes() {
-  const { session } = useAuth()
+  const { session, nombre: nombreCtx, setNombre: setNombreCtx } = useAuth()
   const [tema, setTemaLocal] = useState(getTheme())
   const { avisos, setAvisos, exacta } = useEstadoAvisos()
   const [ocupado, setOcupado] = useState(false)
@@ -27,12 +27,9 @@ export default function Ajustes() {
   const [estadoNombre, setEstadoNombre] = useState('')
 
   useEffect(() => {
-    if (!session) return
-    supabase.from('profiles').select('name').eq('id', session.user.id).maybeSingle().then(({ data }) => {
-      setNombre(data?.name ?? '')
-      setNombreGuardado(data?.name ?? '')
-    })
-  }, [session])
+    setNombre(nombreCtx)
+    setNombreGuardado(nombreCtx)
+  }, [nombreCtx])
 
   async function guardarNombre(e) {
     e.preventDefault()
@@ -41,6 +38,7 @@ export default function Ajustes() {
     const { error } = await supabase.from('profiles').upsert({ id: session.user.id, name: limpio, updated_at: new Date().toISOString() })
     if (error) return setEstadoNombre(error.message?.includes('profiles') ? 'Falta actualizar la base de datos (0007_familia.sql).' : 'No se guardó. Intenta otra vez.')
     setNombreGuardado(limpio ?? '')
+    setNombreCtx(limpio ?? '')
     setEstadoNombre('Guardado')
   }
   const [error, setError] = useState('')

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/AuthProvider.jsx'
+import { nombreVisible, useAuth } from '../auth/AuthProvider.jsx'
 import Avatar from '../components/Avatar.jsx'
 import AvisoActivar from '../components/AvisoActivar.jsx'
 import Hoja from '../components/Hoja.jsx'
@@ -13,7 +13,7 @@ import { supabase } from '../lib/supabase.js'
 import { CLAVE_INVITACION } from './Unirse.jsx'
 
 export default function Inicio() {
-  const { session } = useAuth()
+  const { session, nombre } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [mascotas, setMascotas] = useState(null)
@@ -59,7 +59,13 @@ export default function Inicio() {
   return (
     <>
       <header className="topbar">
-        <h1>Tus perros</h1>
+        <div className="saludo">
+          <Link to="/ajustes" className="usuario" title={session?.user.email}>
+            <span className="usuario-inicial" aria-hidden="true">{nombreVisible(nombre, session).slice(0, 1).toUpperCase()}</span>
+            Hola, {nombreVisible(nombre, session)}
+          </Link>
+          <h1>Tus perros</h1>
+        </div>
         <Link to="/mascotas/nueva" className="btn btn-chico">+ Agregar</Link>
       </header>
 
