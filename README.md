@@ -5,6 +5,19 @@ App para llevar las vacunas, tratamientos, baños, comidas y agua de tu perro: p
 [![Descargar APK](https://img.shields.io/github/v/release/wolfknight21/Dog_control-app?label=Descargar%20APK&logo=android&color=db2777)](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk)
 [![Abrir en el navegador](https://img.shields.io/badge/Abrir-en%20el%20navegador-2563eb?logo=googlechrome&logoColor=white)](https://wolfknight21.github.io/Dog_control-app/)
 
+## Qué hace
+
+- **Perfil** de cada perro con foto opcional, y tu nombre y correo visibles al entrar (saludo en Inicio y menú lateral en computadora).
+- **Vacunas y desparasitación** con la siguiente fecha calculada; los tratamientos se editan o borran tocándolos (la lista muestra los 10 más recientes, el resto queda en el carné).
+- **Peso** con curva y aviso si cambia 10 % o más en 60 días.
+- **Rutinas** de comida, agua y baño con botón Hecho; se abren para editarlas o borrarlas.
+- **Comida por acabarse:** con el peso del saco y la fecha en que lo abriste, calcula cuántos días quedan y avisa 3 días y 1 día antes.
+- **Diario de salud** con fecha y foto opcional, para mostrarlo a la veterinaria; se corrige o borra tocando la nota.
+- **Recordatorios** con día y hora exactos (máximo 10 pendientes por persona).
+- **Carné** imprimible o en PDF con vacunas, tratamientos, pesos y diario.
+- **Cuidar en familia:** invita a otras personas con un código de un solo uso.
+- **Diseño adaptable:** una columna en teléfono, dos en tablet y menú lateral en computadora.
+
 ## Descargar y usar
 
 | | Dónde | Notas |
@@ -108,7 +121,7 @@ Condiciones de carrera resueltas en `0007_familia.sql`:
 
 Cambios identificados, a hacer más adelante:
 
-- **Avisos desde el servidor en el APK (Firebase Cloud Messaging).** Hoy cada teléfono programa sus avisos; si otra persona ya marcó Hecho, el tuyo igual suena hasta que abras la app. Con FCM el servidor manda el aviso solo si nadie lo hizo.
+- **Avisos desde el servidor en el APK (Firebase Cloud Messaging).** Limitación actual: cada teléfono programa sus propios avisos. Si Ana da el agua a las 8:05, tu teléfono igual suena a las 8:00, porque se entera hasta que abres la app (al abrirla sí ves que ya está hecho). Solución: que el servidor (Supabase, cada minuto) revise qué toca y si alguien ya lo marcó, y solo si nadie lo hizo mande el aviso por FCM a todos los que cuidan la mascota. Requiere crear un proyecto de Firebase (gratis), guardar su clave privada en los secretos de Supabase y de GitHub, y "reservar" cada aviso antes de mandarlo para que no llegue dos veces.
 
 - **Placa QR "Si me encuentras".** Un QR para el collar que abre una página pública con foto, teléfono del dueño, alergias y medicinas, sin mostrar el resto de datos. Idea guardada para después.
 
