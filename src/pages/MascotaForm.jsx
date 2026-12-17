@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar.jsx'
-import { borrarFoto, subirFoto } from '../lib/fotos.js'
+import { borrarFoto, borrarFotos, subirFoto } from '../lib/fotos.js'
 import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { supabase } from '../lib/supabase.js'
 
@@ -102,12 +102,15 @@ export default function MascotaForm() {
   async function eliminar() {
     if (!confirmarBorrado) return setConfirmarBorrado(true)
     setGuardando(true)
+    // Fotos del diario: se leen antes, porque al borrar la mascota se borran sus notas
+    const { data: notas } = await supabase.from('journal_entries').select('photo_path').eq('pet_id', id).not('photo_path', 'is', null)
     const { error } = await supabase.from('pets').delete().eq('id', id)
     if (error) {
       setGuardando(false)
       return setError('No se pudo eliminar.')
     }
     await borrarFoto(rutaActual)
+    await borrarFotos((notas ?? []).map((n) => n.photo_path)).catch(() => {})
     sincronizarAvisos()
     navigate('/', { replace: true })
   }

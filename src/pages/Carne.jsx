@@ -5,6 +5,8 @@ import { TIPOS_TRAT } from '../components/Formularios.jsx'
 import { aFecha, edad, fechaCorta, formatoKg, hoyISO } from '../lib/fechas.js'
 import { imprimir } from '../lib/impresion.js'
 import { esNativo } from '../lib/plataforma.js'
+import CurvaPeso from '../components/CurvaPeso.jsx'
+import FotoDiario from '../components/FotoDiario.jsx'
 import { supabase } from '../lib/supabase.js'
 
 // Edad de la mascota en una fecha concreta, corta: "14 sem", "1 a", "5 a".
@@ -29,10 +31,11 @@ export default function Carne() {
       supabase.from('pets').select('*').eq('id', id).single(),
       supabase.from('vaccines').select('*').eq('pet_id', id).order('applied_on'),
       supabase.from('treatments').select('*').eq('pet_id', id).order('started_on', { ascending: false }),
-      supabase.from('weights').select('*').eq('pet_id', id).order('measured_on', { ascending: false }).limit(6),
-    ]).then(([pet, vac, trat, peso]) => {
+      supabase.from('weights').select('*').eq('pet_id', id).order('measured_on', { ascending: false }).limit(60),
+      supabase.from('journal_entries').select('*').eq('pet_id', id).order('happened_on', { ascending: false }).limit(30),
+    ]).then(([pet, vac, trat, peso, diario]) => {
       if (pet.error) return setError('No encontramos esta mascota.')
-      setD({ pet: pet.data, vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: peso.data ?? [] })
+      setD({ pet: pet.data, vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: peso.data ?? [], diario: diario.data ?? [] })
     })
   }, [id])
 
@@ -173,10 +176,30 @@ export default function Carne() {
             {pesos.length > 0 && (
               <>
                 <h2 className="carne-seccion">Pesajes</h2>
+                {pesos.length >= 2 && <CurvaPeso pesos={pesos} interactiva={false} />}
                 <table className="carne-tabla">
                   <tbody>
-                    {pesos.map((p) => (
+                    {pesos.slice(0, 6).map((p) => (
                       <tr key={p.id}><td>{fechaCorta(p.measured_on)}</td><td className="derecha">{formatoKg(p.kg)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+
+            {d.diario.length > 0 && (
+              <>
+                <h2 className="carne-seccion">Diario de salud</h2>
+                <table className="carne-tabla carne-diario">
+                  <tbody>
+                    {d.diario.map((n) => (
+                      <tr key={n.id}>
+                        <td className="nowrap">{fechaCorta(n.happened_on)}</td>
+                        <td>
+                          {n.text}
+                          {n.photo_path && <FotoDiario ruta={n.photo_path} chica />}
+                        </td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>

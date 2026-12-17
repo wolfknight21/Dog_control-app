@@ -1,6 +1,7 @@
 // Avisos en el APK: se programan en el propio teléfono, sin servidor.
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { aFecha, fechaCorta, hoyISO, sumarDias } from './fechas.js'
+import { aFecha, aISO, fechaCorta, hoyISO, sumarDias } from './fechas.js'
+import { comidaRestante } from './comida.js'
 import { esNativo } from './plataforma.js'
 import { supabase } from './supabase.js'
 
@@ -131,6 +132,21 @@ async function sincronizar() {
         })
       }
     } else {
+      // Saco de comida: avisa 3 días y 1 día antes de que se acabe
+      const c = comidaRestante(r)
+      if (c?.seAcaba) {
+        for (const n of [3, 1]) {
+          const at = aLas(sumarDias(c.seAcaba, -n), HORA_FECHAS)
+          if (at <= ahora) continue
+          lista.push({
+            id: idDe(`${r.id}-saco-${aISO(c.seAcaba)}-${n}`),
+            title: n === 1 ? `A ${perro} le queda comida para 1 día` : `A ${perro} le queda comida para ${n} días`,
+            body: `${r.label || 'El saco'} se acaba cerca del ${fechaCorta(c.seAcaba)}. Buen momento para comprar.`,
+            schedule: { at, allowWhileIdle: true },
+            extra: { url },
+          })
+        }
+      }
       const detalle = r.label ? `${r.label}${r.amount ? `, ${r.amount}` : ''}` : r.amount ?? ''
       for (const t of r.times ?? []) {
         const [hour, minute] = t.split(':').map(Number)

@@ -77,3 +77,8 @@
   --line: #2a2c33;
   color-scheme: dark;
 }
+
+/* Gráficas: una sola serie en el rosa de la marca (validado contra la superficie en claro y oscuro) */
+:root { --grafica: #db2777; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema='claro']) { --grafica: #ec4899; } }
+:root[data-tema='oscuro'] { --grafica: #ec4899; }

@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { aISO, formatoDiferencia, formatoKg, fechaCorta, hoyISO, sumarDias } from '../lib/fechas.js'
 import { proximaHora, proximoBano } from '../lib/rutinas.js'
+import { comidaRestante, textoComida } from '../lib/comida.js'
 import { zonaHoraria } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
+import { borrarFotos, subirFotoDiario } from '../lib/fotos.js'
+import FotoDiario from './FotoDiario.jsx'
 
 function useEnvio(onGuardado) {
   const [enviando, setEnviando] = useState(false)
@@ -272,6 +275,8 @@ export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, onG
   const ultimoBanoInicial = ultimo ? aISO(new Date(ultimo)) : hoyISO()
   const [ultimoBano, setUltimoBano] = useState(ultimoBanoInicial)
   const [avisar, setAvisar] = useState(inicial ? Boolean(inicial.notify) : true)
+  const [saco, setSaco] = useState(inicial?.bag_kg ? String(inicial.bag_kg) : '')
+  const [abierto, setAbierto] = useState(inicial?.bag_opened_on ?? hoyISO())
   const [confirmar, setConfirmar] = useState(false)
   const { enviando, error, enviar } = useEnvio(onGuardado)
 
@@ -307,6 +312,12 @@ export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, onG
             next_due_at: proxima?.toISOString() ?? null,
             notify: avisar,
             tz: zonaHoraria(),
+            // Solo se mandan si hay saco (o lo había): así las rutinas siguen guardando aunque falte la 0006
+            ...(tipo === 'comida' && Number(saco.replace(',', '.')) > 0
+              ? { bag_kg: Number(saco.replace(',', '.')), bag_opened_on: abierto }
+              : inicial?.bag_kg
+                ? { bag_kg: null, bag_opened_on: null }
+                : {}),
           }
           let id = inicial?.id
           if (editando) {
@@ -322,7 +333,13 @@ export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, onG
             check(await supabase.from('routine_logs').insert({ routine_id: id, pet_id: petId, done_at: done.toISOString() }))
           }
           return editando ? 'Cambios guardados' : 'Rutina creada'
-        }, (e) => (String(e?.message).includes('tz') ? 'Falta actualizar la base de datos (0005_rutinas_y_limite.sql).' : null))
+        }, (e) =>
+          String(e?.message).includes('bag_')
+            ? 'Falta actualizar la base de datos (0006_comida_y_diario.sql).'
+            : String(e?.message).includes('tz')
+              ? 'Falta actualizar la base de datos (0005_rutinas_y_limite.sql).'
+              : null,
+        )
       }}
     >
       <div className="segmentos" role="radiogroup" aria-label="Tipo de rutina">
@@ -388,6 +405,26 @@ export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, onG
             </div>
           </fieldset>
         </>
+      )}
+
+      {tipo === 'comida' && (
+        <fieldset className="field sin-borde">
+          <legend>Saco de comida (opcional)</legend>
+          <div className="dos-col">
+            <div className="field">
+              <label htmlFor="r-saco">Pesa (kg)</label>
+              <input id="r-saco" className="input" inputMode="decimal" placeholder="15" value={saco} onChange={(e) => setSaco(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="r-abierto">Lo abriste el</label>
+              <input id="r-abierto" className="input" type="date" max={hoyISO()} value={abierto} onChange={(e) => setAbierto(e.target.value)} />
+            </div>
+          </div>
+          {editando && saco && (
+            <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setAbierto(hoyISO())}>Abrí uno nuevo hoy</button>
+          )}
+          <span className="muted">{textoComida(comidaRestante({ kind: 'comida', bag_kg: Number(saco.replace(',', '.')), bag_opened_on: abierto, amount: cantidad, times: horas.filter(Boolean) })) ?? 'Con el peso del saco te avisamos antes de que se acabe.'}</span>
+        </fieldset>
       )}
 
       <label className="check">
@@ -478,6 +515,81 @@ export function FormRecordatorio({ petId, inicial, onGuardado }) {
       {editando && (
         <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
           {confirmar ? 'Sí, borrar este recordatorio' : 'Borrar recordatorio'}
+        </button>
+      )}
+    </form>
+  )
+}
+
+// Diario de salud: qué pasó, cuándo y una foto opcional
+export function FormDiario({ petId, inicial, onGuardado }) {
+  const editando = Boolean(inicial?.id)
+  const [fecha, setFecha] = useState(inicial?.happened_on ?? hoyISO())
+  const [texto, setTexto] = useState(inicial?.text ?? '')
+  const [archivo, setArchivo] = useState(null)
+  const [vista, setVista] = useState(null)
+  const [quitar, setQuitar] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
+  const { enviando, error, enviar } = useEnvio(onGuardado)
+  const fotoActual = quitar ? null : inicial?.photo_path
+
+  function elegir(e) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    setArchivo(f)
+    setVista(URL.createObjectURL(f))
+    setQuitar(false)
+  }
+
+  function borrar() {
+    if (!confirmar) return setConfirmar(true)
+    enviar(async () => {
+      check(await supabase.from('journal_entries').delete().eq('id', inicial.id))
+      await borrarFotos([inicial.photo_path]).catch(() => {})
+      return 'Nota borrada'
+    })
+  }
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        enviar(async () => {
+          let ruta = fotoActual ?? null
+          if (archivo) ruta = await subirFotoDiario(petId, archivo)
+          const fila = { happened_on: fecha, text: texto.trim(), photo_path: ruta }
+          if (editando) check(await supabase.from('journal_entries').update(fila).eq('id', inicial.id))
+          else check(await supabase.from('journal_entries').insert({ ...fila, pet_id: petId }))
+          // la foto anterior ya no se usa
+          if (editando && inicial.photo_path && inicial.photo_path !== ruta) await borrarFotos([inicial.photo_path]).catch(() => {})
+          return editando ? 'Cambios guardados' : 'Anotado en el diario'
+        }, (e) => (String(e?.message).includes('journal_entries') ? 'Falta actualizar la base de datos (0006_comida_y_diario.sql).' : null))
+      }}
+    >
+      <div className="field">
+        <label htmlFor="d-texto">¿Qué pasó? *</label>
+        <textarea id="d-texto" className="input" rows={3} required maxLength={1000} placeholder="Vomitó después de comer, se rasca la oreja izquierda…" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="d-fecha">Día</label>
+        <input id="d-fecha" className="input" type="date" required max={hoyISO()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+      </div>
+      <div className="diario-foto">
+        {vista ? <img src={vista} alt="Foto elegida" /> : fotoActual ? <FotoDiario ruta={fotoActual} /> : null}
+        <label className="btn btn-ghost btn-chico">
+          {vista || fotoActual ? 'Cambiar foto' : 'Agregar foto'}
+          <input type="file" accept="image/*" hidden onChange={elegir} />
+        </label>
+        {(vista || fotoActual) && (
+          <button type="button" className="btn-link" onClick={() => { setArchivo(null); setVista(null); setQuitar(true) }}>Quitar</button>
+        )}
+      </div>
+      <MensajeError texto={error} />
+      <button className="btn" disabled={enviando}>{enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Anotar en el diario'}</button>
+      {editando && (
+        <button type="button" className="btn btn-peligro" disabled={enviando} onClick={borrar}>
+          {confirmar ? 'Sí, borrar esta nota' : 'Borrar nota'}
         </button>
       )}
     </form>
