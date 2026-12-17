@@ -126,6 +126,8 @@ export default function Cuidados() {
         <span style={{ width: 32 }} />
       </header>
 
+      <div className="cuidados-arriba">
+      <div className="stack">
       {/* Encabezado tipo perfil */}
       <section className="perfil">
         <div className="perfil-info">
@@ -145,6 +147,9 @@ export default function Cuidados() {
         <button className="btn btn-ghost" onClick={() => setHoja({ tipo: 'peso' })}>Anotar peso</button>
       </div>
 
+      </div>
+
+      <div className="stack">
       <AvisoActivar />
 
       {/* Resumen */}
@@ -169,7 +174,10 @@ export default function Cuidados() {
         </span>
         <Flecha />
       </Link>
+      </div>
+      </div>
 
+      <div className="cuidados-grid">
       {/* Vacunas */}
       <Seccion titulo="Su pauta" accion="+ Vacuna" onAccion={() => setHoja({ tipo: 'vacuna' })}>
         {vacunas.length === 0 ? (
@@ -310,6 +318,7 @@ export default function Cuidados() {
           </ul>
         )}
       </Seccion>
+      </div>
 
       <p className="nota">
         <Info />

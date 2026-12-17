@@ -40,7 +40,7 @@ export default function Inicio() {
           <Link to="/mascotas/nueva" className="btn">Crear el primer perfil</Link>
         </div>
       ) : (
-        <ul className="list">
+        <ul className="list lista-mascotas">
           {mascotas.map((m) => (
             <li key={m.id}>
               <Link to={`/mascotas/${m.id}`} className="row">
