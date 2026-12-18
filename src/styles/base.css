@@ -519,3 +519,12 @@ a.btn { text-decoration: none; }
   .tabbar-usuario:hover { background: var(--bg); border-radius: var(--r-sm); }
   .tabbar-usuario .usuario-inicial { width: 32px; height: 32px; font-size: var(--fs-14); }
 }
+
+/* Contraseña -------------------------------------------------------------------- */
+.clave { position: relative; }
+.clave .input { padding-right: 5rem; }
+.clave-ver { position: absolute; right: var(--s-12); top: 50%; translate: 0 -50%; font-size: var(--fs-14); }
+.reglas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-4); font-size: var(--fs-14); color: var(--text-muted); }
+.reglas li.ok { color: var(--success); }
+.reglas li { display: flex; gap: var(--s-4); }
+.reglas li span[aria-hidden] { flex: none; width: 1em; font-weight: 700; }

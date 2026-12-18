@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import { activarNativo, avisoDePruebaNativo, pedirHoraExacta } from '../lib/avisosNativos.js'
 import { avisarCambioAvisos, useEstadoAvisos } from '../lib/useEstadoAvisos.js'
 import { esNativo } from '../lib/plataforma.js'
 import { activarAvisos, avisoDePrueba, desactivarAvisos } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
+import CambiarContrasena from '../components/CambiarContrasena.jsx'
+import Hoja from '../components/Hoja.jsx'
+import Toast from '../components/Toast.jsx'
 import { getTheme, setTheme } from '../lib/theme.js'
 
 const TEXTO_ESTADO = {
@@ -22,6 +25,9 @@ export default function Ajustes() {
   const [tema, setTemaLocal] = useState(getTheme())
   const { avisos, setAvisos, exacta } = useEstadoAvisos()
   const [ocupado, setOcupado] = useState(false)
+  const [hojaClave, setHojaClave] = useState(false)
+  const [toast, setToast] = useState('')
+  const cerrarToast = useCallback(() => setToast(''), [])
   const [nombre, setNombre] = useState('')
   const [nombreGuardado, setNombreGuardado] = useState('')
   const [estadoNombre, setEstadoNombre] = useState('')
@@ -72,6 +78,13 @@ export default function Ajustes() {
             <div className="row-title">Cuenta</div>
             <div className="muted">{session?.user.email}</div>
           </div>
+        </li>
+        <li className="row">
+          <div className="row-body">
+            <div className="row-title">Contraseña</div>
+            <div className="muted">Cámbiala si es corta o la compartiste</div>
+          </div>
+          <button className="btn btn-chico btn-ghost" onClick={() => setHojaClave(true)}>Cambiar</button>
         </li>
         <li>
           <form className="row" onSubmit={guardarNombre}>
@@ -128,6 +141,11 @@ export default function Ajustes() {
         Te avisamos de vacunas y desparasitaciones 3 días antes y el mismo día a las 10:00, y de baños, comidas y agua a la hora que pusiste en cada rutina.
       </p>
       <button className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
+
+      <Hoja abierta={hojaClave} titulo="Cambiar contraseña" onCerrar={() => setHojaClave(false)}>
+        <CambiarContrasena email={session?.user.email ?? ''} onListo={(m) => { setHojaClave(false); setToast(m) }} />
+      </Hoja>
+      <Toast mensaje={toast} onCerrar={cerrarToast} />
     </>
   )
 }
