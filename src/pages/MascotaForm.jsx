@@ -4,8 +4,9 @@ import Avatar from '../components/Avatar.jsx'
 import { borrarFoto, borrarFotos, subirFoto } from '../lib/fotos.js'
 import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { supabase } from '../lib/supabase.js'
+import { ESPECIES, especieDe } from '../lib/especies.js'
 
-const vacio = { name: '', breed: '', sex: '', birth_date: '', size: '', microchip: '', notes: '' }
+const vacio = { species: 'perro', name: '', breed: '', sex: '', birth_date: '', size: '', microchip: '', notes: '' }
 
 export default function MascotaForm() {
   const { id } = useParams()
@@ -14,6 +15,8 @@ export default function MascotaForm() {
   const archivoRef = useRef(null)
 
   const [datos, setDatos] = useState(vacio)
+  const [otraEspecie, setOtraEspecie] = useState('')
+  const [origOtra, setOrigOtra] = useState(null)
   const [original, setOriginal] = useState(vacio)
   const [version, setVersion] = useState(null) // updated_at al abrir: para no pisar cambios de otra persona
   const [esDueno, setEsDueno] = useState(true)
@@ -35,6 +38,12 @@ export default function MascotaForm() {
       .then(({ data, error }) => {
         if (error) return setError('No encontramos esta mascota.')
         const valores = Object.fromEntries(Object.keys(vacio).map((k) => [k, data[k] ?? '']))
+        // Especie escrita a mano: se muestra como "Otro" con su texto
+        if (valores.species && !especieDe(valores.species)) {
+          setOtraEspecie(valores.species)
+          setOrigOtra(valores.species)
+          valores.species = 'otro'
+        }
         setDatos(valores)
         setOriginal(valores)
         setVersion(data.updated_at ?? null)
@@ -71,10 +80,17 @@ export default function MascotaForm() {
     setGuardando(true)
     setError('')
     const limpio = (v) => (typeof v === 'string' ? v.trim() || null : v)
+    if (datos.species === 'otro' && !otraEspecie.trim()) {
+      setGuardando(false)
+      return setError('Escribe qué animal es.')
+    }
+    const especie = datos.species === 'otro' ? otraEspecie.trim().toLowerCase() : datos.species
+    const datosFinales = { ...datos, species: especie }
+    const originalFinal = { ...original, species: original.species === 'otro' ? (origOtra ?? '') : original.species }
     // Al editar mandamos solo lo que cambió, así no se pisa lo que otra persona cambió en otros campos
     const fila = Object.fromEntries(
-      Object.entries(datos)
-        .filter(([k, v]) => !editando || limpio(v) !== limpio(original[k]))
+      Object.entries(datosFinales)
+        .filter(([k, v]) => !editando || limpio(v) !== limpio(originalFinal[k]))
         .map(([k, v]) => [k, limpio(v)]),
     )
     try {
@@ -184,12 +200,24 @@ export default function MascotaForm() {
         </div>
 
         <div className="field">
+          <label htmlFor="species">¿Qué animal es?</label>
+          <select id="species" className="input" value={datos.species} onChange={cambiar('species')}>
+            {ESPECIES.map((e) => (
+              <option key={e.id} value={e.id}>{e.nombre}</option>
+            ))}
+            <option value="otro">Otro…</option>
+          </select>
+          {datos.species === 'otro' && (
+            <input className="input" aria-label="¿Cuál?" placeholder="Cerdo vietnamita, erizo…" maxLength={40} required value={otraEspecie} onChange={(e) => setOtraEspecie(e.target.value)} />
+          )}
+        </div>
+        <div className="field">
           <label htmlFor="name">Nombre *</label>
           <input id="name" className="input" required value={datos.name} onChange={cambiar('name')} />
         </div>
         <div className="field">
           <label htmlFor="breed">Raza</label>
-          <input id="breed" className="input" placeholder="Mestiza, labrador…" value={datos.breed} onChange={cambiar('breed')} />
+          <input id="breed" className="input" placeholder={especieDe(datos.species)?.raza || ''} value={datos.breed} onChange={cambiar('breed')} />
         </div>
         <div className="dos-col">
           <div className="field">

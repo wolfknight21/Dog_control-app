@@ -74,7 +74,7 @@ export async function avisoDePruebaNativo() {
       {
         id: idDe('prueba' + Date.now()),
         title: 'Así se verán tus avisos',
-        body: 'Cuando le toque algo a tu perro te llegará uno como este.',
+        body: 'Cuando le toque algo a tu mascota te llegará uno como este.',
         schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
         channelId: CANAL,
         isExactNotification: false,
@@ -116,7 +116,7 @@ async function sincronizar() {
   const lista = []
 
   for (const r of rutinas.data ?? []) {
-    const perro = nombre[r.pet_id] ?? 'Tu perro'
+    const perro = nombre[r.pet_id] ?? 'Tu mascota'
     const url = `/mascotas/${r.pet_id}`
     if (r.kind === 'bano') {
       if (!r.next_due_at) continue
@@ -172,7 +172,7 @@ async function sincronizar() {
   }
 
   for (const v of ultimas(vacunas.data, 'applied_on')) {
-    const perro = nombre[v.pet_id] ?? 'Tu perro'
+    const perro = nombre[v.pet_id] ?? 'Tu mascota'
     const url = `/mascotas/${v.pet_id}/carne`
     const antes = aLas(sumarDias(v.next_due_on, -3), HORA_FECHAS)
     const dia = aLas(v.next_due_on, HORA_FECHAS)
@@ -181,7 +181,7 @@ async function sincronizar() {
   }
 
   for (const t of ultimas(tratamientos.data, 'started_on')) {
-    const perro = nombre[t.pet_id] ?? 'Tu perro'
+    const perro = nombre[t.pet_id] ?? 'Tu mascota'
     const url = `/mascotas/${t.pet_id}`
     const que = t.kind.startsWith('desparasitacion') ? 'la desparasitación' : 'un tratamiento'
     const antes = aLas(sumarDias(t.next_due_on, -3), HORA_FECHAS)
@@ -191,7 +191,7 @@ async function sincronizar() {
   }
 
   for (const r of recordatorios.data ?? []) {
-    const perro = nombre[r.pet_id] ?? 'Tu perro'
+    const perro = nombre[r.pet_id] ?? 'Tu mascota'
     lista.push({
       id: idDe(`${r.id}-rec`),
       title: `${perro}: ${r.title}`,

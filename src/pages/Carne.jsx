@@ -8,6 +8,7 @@ import { esNativo } from '../lib/plataforma.js'
 import CurvaPeso from '../components/CurvaPeso.jsx'
 import FotoDiario from '../components/FotoDiario.jsx'
 import { supabase } from '../lib/supabase.js'
+import { especieNombre } from '../lib/especies.js'
 
 // Edad de la mascota en una fecha concreta, corta: "14 sem", "1 a", "5 a".
 function edadEn(nacimiento, fecha) {
@@ -73,7 +74,7 @@ export default function Carne() {
     .filter((t) => t.next_due_on && t.next_due_on >= hoy)
     .sort((a, b) => (a.next_due_on < b.next_due_on ? -1 : 1))[0]
 
-  const bio = [pet.species === 'perro' ? 'Perro' : pet.species, pet.breed, edad(pet.birth_date)].filter(Boolean).join(' · ')
+  const bio = [especieNombre(pet.species), pet.breed, edad(pet.birth_date)].filter(Boolean).join(' · ')
 
   return (
     <>
@@ -116,7 +117,7 @@ export default function Carne() {
         <div className="carne-cuerpo">
           <section className="carne-ficha">
             <h2 className="carne-seccion">Ficha</h2>
-            <Dato valor={[pet.species === 'perro' ? 'Perro' : pet.species, pet.breed].filter(Boolean).join(' · ')} etiqueta={pet.size ? `Porte ${pet.size}` : 'Especie y raza'} />
+            <Dato valor={[especieNombre(pet.species), pet.breed].filter(Boolean).join(' · ')} etiqueta={pet.size ? `Porte ${pet.size}` : 'Especie y raza'} />
             {pet.sex && <Dato valor={pet.sex === 'hembra' ? 'Hembra' : 'Macho'} etiqueta="Sexo" />}
             {pet.birth_date && <Dato valor={edad(pet.birth_date)} etiqueta={`Nació el ${fechaCorta(pet.birth_date)}`} />}
             {pesos[0] && <Dato valor={formatoKg(pesos[0].kg)} etiqueta={`Último pesaje, ${fechaCorta(pesos[0].measured_on)}`} />}

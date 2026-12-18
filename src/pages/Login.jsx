@@ -40,7 +40,7 @@ export default function Login() {
       <header className="stack" style={{ gap: 'var(--s-8)' }}>
         <span className="label-caps">Control de mascotas</span>
         <h1>{modo === 'entrar' ? 'Hola de nuevo' : 'Crea tu cuenta'}</h1>
-        <p className="muted">Vacunas, baños, comidas y agua de tu perro, todo en un lugar.</p>
+        <p className="muted">Vacunas, baños, comidas y agua de tu mascota, todo en un lugar.</p>
       </header>
 
       <form className="stack" onSubmit={onSubmit}>

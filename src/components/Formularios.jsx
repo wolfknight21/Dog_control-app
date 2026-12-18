@@ -4,6 +4,7 @@ import { proximaHora, proximoBano } from '../lib/rutinas.js'
 import { comidaRestante, textoComida } from '../lib/comida.js'
 import { zonaHoraria } from '../lib/push.js'
 import { supabase } from '../lib/supabase.js'
+import { vacunasSugeridas } from '../lib/especies.js'
 import { borrarFotos, subirFotoDiario } from '../lib/fotos.js'
 import FotoDiario from './FotoDiario.jsx'
 
@@ -34,9 +35,7 @@ function check({ error }) {
   if (error) throw error
 }
 
-const VACUNAS_COMUNES = ['Rabia', 'Polivalente', 'Leptospirosis', 'Bordetella (tos de las perreras)', 'Parvovirus', 'Moquillo', 'Giardia']
-
-export function FormVacuna({ petId, vacunas, nombreInicial = '', onGuardado }) {
+export function FormVacuna({ petId, especie, vacunas, nombreInicial = '', onGuardado }) {
   const [nombre, setNombre] = useState(nombreInicial)
   const [aplicada, setAplicada] = useState(hoyISO())
   const [proxima, setProxima] = useState('')
@@ -71,7 +70,7 @@ export function FormVacuna({ petId, vacunas, nombreInicial = '', onGuardado }) {
         <label htmlFor="v-nombre">Vacuna *</label>
         <input id="v-nombre" className="input" list="vacunas-comunes" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
         <datalist id="vacunas-comunes">
-          {VACUNAS_COMUNES.map((v) => <option key={v} value={v} />)}
+          {vacunasSugeridas(especie).map((v) => <option key={v} value={v} />)}
         </datalist>
         {nombre.trim() && <span className="muted">Será la dosis {dosisPrevias + 1}</span>}
       </div>

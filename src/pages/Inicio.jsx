@@ -64,7 +64,7 @@ export default function Inicio() {
             <span className="usuario-inicial" aria-hidden="true">{nombreVisible(nombre, session).slice(0, 1).toUpperCase()}</span>
             Hola, {nombreVisible(nombre, session)}
           </Link>
-          <h1>Tus perros</h1>
+          <h1>Tus mascotas</h1>
         </div>
         <Link to="/mascotas/nueva" className="btn btn-chico">+ Agregar</Link>
       </header>

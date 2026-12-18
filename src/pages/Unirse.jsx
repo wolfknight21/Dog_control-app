@@ -41,7 +41,7 @@ export default function Unirse() {
         {error ? (
           <>
             <p className="notice notice-error" role="alert">{error}</p>
-            <Link to="/" className="btn">Ir a mis perros</Link>
+            <Link to="/" className="btn">Ir a mis mascotas</Link>
           </>
         ) : session ? (
           <p className="muted">Uniéndote…</p>

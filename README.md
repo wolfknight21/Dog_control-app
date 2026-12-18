@@ -1,13 +1,13 @@
 # Control de mascotas
 
-App para llevar las vacunas, tratamientos, baños, comidas y agua de tu perro: perfil con foto, carné imprimible, rutinas y recordatorios con aviso.
+App para llevar las vacunas, tratamientos, baños, comidas y agua de tu mascota (perro, gato, ave, conejo y más): perfil con foto, carné imprimible, rutinas y recordatorios con aviso.
 
 [![Descargar APK](https://img.shields.io/github/v/release/wolfknight21/Dog_control-app?label=Descargar%20APK&logo=android&color=db2777)](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk)
 [![Abrir en el navegador](https://img.shields.io/badge/Abrir-en%20el%20navegador-2563eb?logo=googlechrome&logoColor=white)](https://wolfknight21.github.io/Dog_control-app/)
 
 ## Qué hace
 
-- **Perfil** de cada perro con foto opcional, y tu nombre y correo visibles al entrar (saludo en Inicio y menú lateral en computadora).
+- **Perfil** de cada mascota (perro, gato, ave, conejo, hurón, roedor, reptil, pez, caballo u otro que escribas) con foto opcional y vacunas sugeridas según el animal, y tu nombre y correo visibles al entrar (saludo en Inicio y menú lateral en computadora).
 - **Vacunas y desparasitación** con la siguiente fecha calculada; los tratamientos se editan o borran tocándolos (la lista muestra los 10 más recientes, el resto queda en el carné).
 - **Peso** con curva y aviso si cambia 10 % o más en 60 días.
 - **Rutinas** de comida, agua y baño con botón Hecho; se abren para editarlas o borrarlas.

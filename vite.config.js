@@ -20,7 +20,7 @@ export default defineConfig({
       manifest: {
         name: 'Control de mascotas',
         short_name: 'Mascotas',
-        description: 'Vacunas, tratamientos, baños, comidas y agua de tu perro.',
+        description: 'Vacunas, tratamientos, baños, comidas y agua de tu mascota.',
         lang: 'es',
         start_url: '.',
         scope: '.',

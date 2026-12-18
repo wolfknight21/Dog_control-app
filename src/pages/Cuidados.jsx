@@ -14,6 +14,7 @@ import CurvaPeso from '../components/CurvaPeso.jsx'
 import FotoDiario from '../components/FotoDiario.jsx'
 import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { supabase } from '../lib/supabase.js'
+import { especieNombre } from '../lib/especies.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import Familia from '../components/Familia.jsx'
 import { integrantes, nombreDe } from '../lib/familia.js'
@@ -151,7 +152,7 @@ export default function Cuidados() {
     sincronizarAvisos()
   }
 
-  const bio = [pet.species === 'perro' ? 'Perro' : pet.species, pet.breed, edad(pet.birth_date)].filter(Boolean).join(' · ')
+  const bio = [especieNombre(pet.species), pet.breed, edad(pet.birth_date)].filter(Boolean).join(' · ')
 
   return (
     <>
@@ -167,7 +168,7 @@ export default function Cuidados() {
       <section className="perfil">
         <div className="perfil-info">
           <h1 className="perfil-nombre">{pet.name}</h1>
-          <p className="perfil-bio">{bio || 'Perro'}</p>
+          <p className="perfil-bio">{bio || especieNombre(pet.species)}</p>
           {pet.microchip && <p className="muted">Microchip {pet.microchip}</p>}
           <p className="perfil-stats">
             <span><b>{d.vacunas.length}</b> {d.vacunas.length === 1 ? 'vacuna' : 'vacunas'}</span>
@@ -436,7 +437,7 @@ export default function Cuidados() {
         titulo={hoja?.tipo === 'recordatorio' && hoja.inicial ? 'Editar recordatorio' : hoja?.tipo === 'tratamiento' && hoja.inicial ? 'Editar tratamiento' : hoja?.tipo === 'rutina' && hoja.inicial ? 'Editar rutina' : hoja?.tipo === 'diario' ? (hoja.inicial ? 'Editar nota' : 'Nueva nota del diario') : hoja?.tipo === 'familia' ? `Quién cuida a ${pet.name}` : { vacuna: 'Anotar vacuna', tratamiento: 'Anotar tratamiento', peso: 'Anotar peso', rutina: 'Nueva rutina', recordatorio: 'Nuevo recordatorio' }[hoja?.tipo] ?? ''}
         onCerrar={() => setHoja(null)}
       >
-        {hoja?.tipo === 'vacuna' && <FormVacuna petId={pet.id} vacunas={d.vacunas} nombreInicial={hoja.nombre} onGuardado={guardado} />}
+        {hoja?.tipo === 'vacuna' && <FormVacuna petId={pet.id} especie={pet.species} vacunas={d.vacunas} nombreInicial={hoja.nombre} onGuardado={guardado} />}
         {hoja?.tipo === 'tratamiento' && <FormTratamiento key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} permiso={permiso(hoja.inicial)} onGuardado={guardado} />}
         {hoja?.tipo === 'peso' && <FormPeso petId={pet.id} ultimo={ultimoPeso} onGuardado={guardado} />}
         {hoja?.tipo === 'recordatorio' && <FormRecordatorio key={hoja.inicial?.id ?? 'nuevo'} petId={pet.id} inicial={hoja.inicial} permiso={permiso(hoja.inicial)} onGuardado={guardado} />}

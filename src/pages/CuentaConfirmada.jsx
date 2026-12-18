@@ -24,12 +24,12 @@ export default function CuentaConfirmada() {
         ) : (
           <>
             <h1>¡Creaste tu cuenta exitosamente!</h1>
-            <p className="muted">Tu correo quedó confirmado. Ya puedes registrar a tu perro y llevar sus vacunas, baños, comidas y agua.</p>
+            <p className="muted">Tu correo quedó confirmado. Ya puedes registrar a tu mascota y llevar sus vacunas, baños, comidas y agua.</p>
             <p className="muted">Si estabas en la app del teléfono, vuelve a ella y entra con tu correo y contraseña.</p>
           </>
         )}
       </div>
-      <Link to={session ? '/' : '/entrar'} className="btn">{session ? 'Ir a mis perros' : 'Entrar'}</Link>
+      <Link to={session ? '/' : '/entrar'} className="btn">{session ? 'Ir a mis mascotas' : 'Entrar'}</Link>
     </main>
   )
 }
