@@ -4,6 +4,13 @@ Qué cambió en la app en cada versión. Solo cuentan los cambios a la app: los 
 
 Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases). La más nueva siempre está en [este enlace](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk).
 
+## [apk-20](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-20) · 18/12/2026
+
+- **Contraseña fuerte al crear cuenta y opción de cambiarla en Ajustes**
+  - Al menos 10 caracteres, mayúsculas, minúsculas, número y símbolo, sin el correo ni palabras comunes.
+  - Lista que se marca al escribir, botón Ver y campo para repetirla.
+  - Ajustes > Contraseña > Cambiar, con las mismas reglas.
+
 ## [apk-19](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-19) · 17/12/2026
 
 Sin cambios en la app respecto a la versión anterior.
