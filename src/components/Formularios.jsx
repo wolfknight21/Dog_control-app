@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { aISO, formatoDiferencia, formatoKg, fechaCorta, hoyISO, sumarDias } from '../lib/fechas.js'
 import { proximaHora, proximoBano } from '../lib/rutinas.js'
 import { comidaRestante, textoComida } from '../lib/comida.js'
@@ -292,10 +292,17 @@ export function FormRutina({ petId, tipoInicial = 'comida', inicial, ultimo, per
   const [confirmar, setConfirmar] = useState(false)
   const { enviando, error, enviar } = useEnvio(onGuardado)
 
+  // Cada pestaña (comida, agua, baño) tiene su propio nombre, cantidad y horas.
+  // Al cambiar de pestaña se guarda lo escrito y se trae lo de la otra, sin mezclarlos.
+  const borradores = useRef({})
   function cambiarTipo(t) {
+    if (t === tipo) return
+    borradores.current[tipo] = { etiqueta, cantidad, horas }
+    const b = borradores.current[t]
     setTipo(t)
-    if (t === 'hidratacion') setHoras(['08:00', '14:00', '20:00'])
-    if (t === 'comida') setHoras(['08:00', '18:00'])
+    setEtiqueta(b?.etiqueta ?? '')
+    setCantidad(b?.cantidad ?? '')
+    setHoras(b?.horas ?? (t === 'hidratacion' ? ['08:00', '14:00', '20:00'] : ['08:00', '18:00']))
   }
 
   function borrar() {

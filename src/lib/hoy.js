@@ -1,6 +1,6 @@
 // Lo que toca hoy, para el panel de Inicio: rutinas, baños, recordatorios, vacunas y tratamientos.
 import { comidaRestante } from './comida.js'
-import { aFecha, diasHasta, formatoKg, hoyISO } from './fechas.js'
+import { aFecha, diasHasta, hoyISO } from './fechas.js'
 
 function aHoy(hhmm) {
   const [h, m] = hhmm.split(':').map(Number)
@@ -19,7 +19,7 @@ function ultimas(filas, campo) {
   return [...m.values()]
 }
 
-export function armarPanel({ mascotas, rutinas, logs, recordatorios, vacunas, tratamientos, pesos = [], diario = [] }) {
+export function armarPanel({ mascotas, rutinas, logs, recordatorios, vacunas, tratamientos, recordatoriosTodos = [], diario = [] }) {
   const nombre = Object.fromEntries(mascotas.map((p) => [p.id, p.name]))
   const hoy = hoyISO()
   const finHoy = aFecha(hoy)
@@ -95,21 +95,31 @@ export function armarPanel({ mascotas, rutinas, logs, recordatorios, vacunas, tr
       return r ? { petId: r.pet_id, ancla: 'recordatorios' } : null
     })(),
     destinoComida: comidas[0] ? { petId: comidas[0].r.pet_id, ancla: 'rutinas' } : null,
-    anotaciones: armarAnotaciones({ mascotas, vacunas, tratamientos, pesos, diario }),
+    anotaciones: armarAnotaciones({ mascotas, vacunas, tratamientos, recordatoriosTodos, diario }),
     informe: armarInforme({ mascotas, eventos, pendientesFecha, recordatorios }),
   }
 }
 
-// Lo último que se anotó, de todas las mascotas juntas
-function armarAnotaciones({ mascotas, vacunas, tratamientos, pesos, diario }) {
+// Lo último que pasó con la salud de cada mascota: citas y recordatorios (por hacer o hechos),
+// tratamientos (en curso o terminados), vacunas y notas del diario. El peso no entra aquí.
+function armarAnotaciones({ mascotas, vacunas, tratamientos, recordatoriosTodos, diario }) {
   const pet = Object.fromEntries(mascotas.map((p) => [p.id, p]))
+  const hoy = hoyISO()
+  const ahora = new Date()
   const todas = [
+    ...(recordatoriosTodos ?? []).map((r) => ({
+      id: `r${r.id}`, petId: r.pet_id, fecha: r.remind_at, texto: r.title, ancla: 'recordatorios',
+      tipo: r.done ? 'Hecho' : new Date(r.remind_at) < ahora ? 'Pendiente' : 'Por hacer', resaltar: !r.done,
+    })),
+    ...(tratamientos ?? []).map((t) => {
+      const enCurso = !t.ends_on || t.ends_on >= hoy
+      return { id: `t${t.id}`, petId: t.pet_id, fecha: t.started_on, texto: t.name, tipo: enCurso ? 'En tratamiento' : 'Terminó', resaltar: enCurso, ancla: 'desparasitacion' }
+    }),
     ...(vacunas ?? []).map((v) => ({ id: `v${v.id}`, petId: v.pet_id, fecha: v.applied_on, texto: v.name, tipo: 'Vacuna', ancla: 'vacunas' })),
-    ...(tratamientos ?? []).map((t) => ({ id: `t${t.id}`, petId: t.pet_id, fecha: t.started_on, texto: t.name, tipo: 'Tratamiento', ancla: 'desparasitacion' })),
-    ...(pesos ?? []).map((w) => ({ id: `p${w.id}`, petId: w.pet_id, fecha: w.measured_on, texto: formatoKg(w.kg), tipo: 'Peso', ancla: 'peso' })),
     ...(diario ?? []).map((n) => ({ id: `d${n.id}`, petId: n.pet_id, fecha: n.happened_on, texto: n.text, tipo: 'Diario', ancla: 'diario' })),
   ].filter((a) => a.fecha && pet[a.petId])
-  todas.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0))
+  const clave = (a) => String(a.fecha).slice(0, 10)
+  todas.sort((a, b) => (clave(a) < clave(b) ? 1 : clave(a) > clave(b) ? -1 : 0))
   return todas.slice(0, 5).map((a) => ({ ...a, mascota: pet[a.petId] }))
 }
 

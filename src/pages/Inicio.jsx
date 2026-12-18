@@ -30,19 +30,19 @@ export default function Inicio() {
   const cargar = useCallback(async () => {
     const inicioHoy = new Date()
     inicioHoy.setHours(0, 0, 0, 0)
-    const [pets, rut, logs, rec, vac, trat, pesos, diario] = await Promise.all([
+    const [pets, rut, logs, rec, vac, trat, recTodos, diario] = await Promise.all([
       supabase.from('pets').select('id, name, breed, birth_date, photo_path, owner_id, species').order('created_at'),
       supabase.from('routines').select('*').eq('active', true),
       supabase.from('routine_logs').select('routine_id, done_at').gte('done_at', inicioHoy.toISOString()),
       supabase.from('reminders').select('id, pet_id, title, notes, remind_at').eq('done', false).order('remind_at'),
       supabase.from('vaccines').select('id, pet_id, name, applied_on, next_due_on'),
-      supabase.from('treatments').select('id, pet_id, name, started_on, next_due_on'),
-      supabase.from('weights').select('id, pet_id, kg, measured_on').order('measured_on', { ascending: false }).limit(10),
+      supabase.from('treatments').select('id, pet_id, name, started_on, ends_on, next_due_on'),
+      supabase.from('reminders').select('id, pet_id, title, remind_at, done').order('remind_at', { ascending: false }).limit(15),
       supabase.from('journal_entries').select('id, pet_id, text, happened_on').order('happened_on', { ascending: false }).limit(10),
     ])
     if (pets.error) setError('No pudimos traer tus mascotas. ¿Ya corriste el SQL de Supabase?')
     setMascotas(pets.data ?? [])
-    setDatos({ rutinas: rut.data ?? [], logs: logs.data ?? [], recordatorios: rec.data ?? [], vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: pesos.data ?? [], diario: diario.data ?? [] })
+    setDatos({ rutinas: rut.data ?? [], logs: logs.data ?? [], recordatorios: rec.data ?? [], vacunas: vac.data ?? [], tratamientos: trat.data ?? [], recordatoriosTodos: recTodos.data ?? [], diario: diario.data ?? [] })
   }, [])
 
   useEffect(() => {
@@ -165,7 +165,7 @@ export default function Inicio() {
               <section className="cartilla tono-cartilla" aria-labelledby="t-cartilla">
                 <h2 id="t-cartilla" className="cartilla-titulo">Anotaciones</h2>
                 {panel.anotaciones.length === 0 ? (
-                  <p className="cartilla-vacia">Todavía no hay anotaciones. Lo que anotes en vacunas, tratamientos, peso o diario sale aquí.</p>
+                  <p className="cartilla-vacia">Todavía no hay anotaciones. Aquí salen las visitas al veterinario, los tratamientos, las vacunas y lo que anotes en el diario.</p>
                 ) : (
                   <ul className="cartilla-lista">
                     {panel.anotaciones.map((a) => (
@@ -176,7 +176,7 @@ export default function Inicio() {
                             <b>{mascotas.length > 1 ? `${a.mascota.name} · ${a.texto}` : a.texto}</b>
                             <span>{fechaCorta(a.fecha)}</span>
                           </span>
-                          <span className="cartilla-pildora">{a.tipo}</span>
+                          <span className={`cartilla-pildora${a.resaltar ? ' resaltar' : ''}`}>{a.tipo}</span>
                         </Link>
                       </li>
                     ))}

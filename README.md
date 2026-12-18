@@ -17,7 +17,7 @@ App para llevar las vacunas, tratamientos, baños, comidas y agua de tu mascota 
 - **Carné** imprimible o en PDF con vacunas, tratamientos, pesos y diario.
 - **Cuidar en familia:** invita a otras personas con un código de un solo uso.
 - **Diseño adaptable:** una columna en teléfono, dos en tablet y menú lateral en computadora.
-- **Panel del día:** saludo, tarjetas de resumen de colores y la línea de tiempo de lo que toca hoy. Pantalla de bienvenida y foto grande de la mascota en teléfono. Cada tarjeta y cada evento de Hoy te lleva a su sección en el perfil de la mascota. Debajo están las Anotaciones (lo último que anotaste de cualquier mascota) y el Informe de tus mascotas con nombre, estado y próxima cita.
+- **Panel del día:** saludo, tarjetas de resumen de colores y la línea de tiempo de lo que toca hoy. Pantalla de bienvenida y foto grande de la mascota en teléfono. Cada tarjeta y cada evento de Hoy te lleva a su sección en el perfil de la mascota. Debajo están las Anotaciones (citas y recordatorios por hacer o hechos, tratamientos en curso, vacunas y diario) y el Informe de tus mascotas con nombre, estado y próxima cita.
 - **Tema guardado en tu cuenta:** el claro, oscuro o el del equipo se mantiene al cambiar de navegador o de teléfono.
 
 ## Descargar y usar
