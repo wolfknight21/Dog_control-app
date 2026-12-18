@@ -9,7 +9,7 @@ import Toast from '../components/Toast.jsx'
 import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { aceptarInvitacion } from '../lib/familia.js'
 import { edad, fechaCorta, horaCorta } from '../lib/fechas.js'
-import { armarPanel, saludo } from '../lib/hoy.js'
+import { anclaDe, armarPanel, saludo } from '../lib/hoy.js'
 import { supabase } from '../lib/supabase.js'
 import { CLAVE_INVITACION } from './Unirse.jsx'
 
@@ -82,6 +82,12 @@ export default function Inicio() {
   const nombres = mascotas?.map((m) => m.name) ?? []
   const deQuien = nombres.length === 0 ? '' : nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`
 
+  // Ruta al perfil y la sección que corresponde; si no hay dato, la primera mascota
+  const destino = (d, ancla) => {
+    const petId = d?.petId ?? mascotas[0]?.id
+    return petId ? `/mascotas/${petId}#${d?.ancla ?? ancla}` : '/'
+  }
+
   return (
     <>
       <div className="barra-usuario">
@@ -119,36 +125,36 @@ export default function Inicio() {
         <div className="panel-cuerpo">
             {panel && (
               <div className="tarjetas-resumen">
-                <article className="tarjeta-resumen tono-rosa">
+                <Link to={destino(panel.destinoHoy, 'rutinas')} className="tarjeta-resumen tono-rosa">
                   <span className="tarjeta-icono"><Reloj /></span>
                   <span className="tarjeta-etiqueta">Para hoy</span>
                   <b className="tarjeta-numero">{panel.pendientes}</b>
                   <span className="tarjeta-pie">{panel.eventos.length ? `pendientes de ${panel.eventos.length}` : 'Nada programado'}</span>
                   <span className="tarjeta-deco" aria-hidden="true"><Huella /></span>
-                </article>
-                <article className="tarjeta-resumen tono-azul">
+                </Link>
+                <Link to={destino(panel.proxima && { petId: panel.proxima.pet_id, ancla: panel.proxima.ancla }, 'vacunas')} className="tarjeta-resumen tono-azul">
                   <span className="tarjeta-icono"><Jeringa /></span>
                   <span className="tarjeta-etiqueta">Próxima vacuna o tratamiento</span>
                   <b className="tarjeta-numero">{panel.proxima ? (panel.proxima.dias === 0 ? 'Hoy' : `${panel.proxima.dias} d`) : '—'}</b>
                   <span className="tarjeta-pie">{panel.proxima ? `${panel.proxima.name} · ${panel.proxima.mascota}, ${fechaCorta(panel.proxima.next_due_on)}` : 'Sin fechas pendientes'}</span>
                   <span className="tarjeta-deco" aria-hidden="true"><Pastilla /></span>
-                </article>
+                </Link>
                 {panel.comida ? (
-                  <article className={`tarjeta-resumen ${panel.comida.quedan <= 5 ? 'tono-ambar' : 'tono-verde'}`}>
+                  <Link to={destino(panel.destinoComida, 'rutinas')} className={`tarjeta-resumen ${panel.comida.quedan <= 5 ? 'tono-ambar' : 'tono-verde'}`}>
                     <span className="tarjeta-icono"><Plato /></span>
                     <span className="tarjeta-etiqueta">Comida en el saco</span>
                     <b className="tarjeta-numero">{panel.comida.quedan <= 0 ? '0 d' : `${panel.comida.quedan} d`}</b>
                     <span className="tarjeta-pie">{`${panel.comida.etiqueta || 'Saco'} · ${panel.comida.mascota}`}</span>
                     <span className="tarjeta-deco" aria-hidden="true"><Plato /></span>
-                  </article>
+                  </Link>
                 ) : (
-                  <article className="tarjeta-resumen tono-verde">
+                  <Link to={destino(panel.destinoRecordatorio, 'recordatorios')} className="tarjeta-resumen tono-verde">
                     <span className="tarjeta-icono"><Campana /></span>
                     <span className="tarjeta-etiqueta">Recordatorios</span>
                     <b className="tarjeta-numero">{panel.recordatoriosPendientes}</b>
                     <span className="tarjeta-pie">{panel.recordatoriosPendientes === 1 ? 'pendiente' : 'pendientes'}</span>
                     <span className="tarjeta-deco" aria-hidden="true"><Campana /></span>
-                  </article>
+                  </Link>
                 )}
               </div>
             )}
@@ -189,7 +195,7 @@ export default function Inicio() {
                         <span className="evento-hora">{ev.tipo === 'vacuna' || ev.tipo === 'tratamiento' || (ev.tipo === 'bano' && ev.atrasado) ? 'Hoy' : horaCorta(ev.cuando)}</span>
                         <div className="evento-tarjeta">
                           <span className="evento-icono"><Icono /></span>
-                          <Link to={`/mascotas/${ev.petId}`} className="row-body evento-cuerpo">
+                          <Link to={`/mascotas/${ev.petId}#${anclaDe(ev.tipo)}`} className="row-body evento-cuerpo">
                             <span className="row-title">{ev.titulo}</span>
                             <span className="muted">{[ev.mascota, ev.detalle, ev.atrasado && !ev.hecho && ev.tipo !== 'vacuna' && ev.tipo !== 'tratamiento' && 'Atrasado'].filter(Boolean).join(' · ')}</span>
                           </Link>

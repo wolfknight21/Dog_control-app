@@ -816,3 +816,11 @@ h2 { font-size: var(--fs-18); text-transform: uppercase; }
 @media (min-width: 1100px) {
   .tabbar-usuario { border-top-color: color-mix(in srgb, var(--vino-ink) 18%, transparent); }
 }
+
+/* Tarjetas del panel que llevan a su sección */
+a.tarjeta-resumen { text-decoration: none; transition: translate 0.15s ease, box-shadow 0.15s ease; }
+a.tarjeta-resumen:hover { translate: 0 -3px; box-shadow: 0 8px 20px rgb(0 0 0 / 0.12); }
+a.tarjeta-resumen:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.seccion { border-radius: var(--r-md); transition: box-shadow 0.4s ease; }
+.seccion-resaltada { box-shadow: 0 0 0 3px var(--acento), 0 0 0 10px color-mix(in srgb, var(--acento) 18%, transparent); }
+@media (prefers-reduced-motion: reduce) { a.tarjeta-resumen { transition: none; } a.tarjeta-resumen:hover { translate: none; } }

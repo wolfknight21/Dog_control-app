@@ -82,10 +82,28 @@ export function armarPanel({ mascotas, rutinas, logs, recordatorios, vacunas, tr
   return {
     eventos,
     pendientes: eventos.filter((e) => !e.hecho).length,
-    proxima: proxima && { ...proxima, mascota: nombre[proxima.pet_id], dias: diasHasta(proxima.next_due_on) },
+    proxima: proxima && { ...proxima, mascota: nombre[proxima.pet_id], dias: diasHasta(proxima.next_due_on), ancla: anclaDe(proxima.clase) },
     comida: comidas[0] ? { ...comidas[0].c, mascota: nombre[comidas[0].r.pet_id], etiqueta: comidas[0].r.label } : null,
     recordatoriosPendientes: recordatorios.length,
+    // Dónde abrir cada tarjeta: la mascota y la sección de su perfil
+    destinoHoy: (() => {
+      const e = eventos.find((x) => !x.hecho) ?? eventos[0]
+      return e ? { petId: e.petId, ancla: anclaDe(e.tipo) } : null
+    })(),
+    destinoRecordatorio: (() => {
+      const r = recordatorios.find((x) => nombre[x.pet_id])
+      return r ? { petId: r.pet_id, ancla: 'recordatorios' } : null
+    })(),
+    destinoComida: comidas[0] ? { petId: comidas[0].r.pet_id, ancla: 'rutinas' } : null,
   }
+}
+
+// Sección del perfil donde vive cada tipo de evento
+export function anclaDe(tipo) {
+  if (tipo === 'recordatorio') return 'recordatorios'
+  if (tipo === 'vacuna') return 'vacunas'
+  if (tipo === 'tratamiento') return 'desparasitacion'
+  return 'rutinas'
 }
 
 export function saludo(fecha = new Date()) {

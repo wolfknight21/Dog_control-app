@@ -87,8 +87,23 @@ export default function Cuidados() {
     cargar()
   }, [cargar])
 
+  // Al llegar desde el panel con #seccion, bajar hasta ella cuando ya cargó y marcarla un momento
+  const listo = Boolean(d)
   useEffect(() => {
-    if (location.state?.aviso) navigate(location.pathname, { replace: true, state: null })
+    const ancla = location.hash.slice(1)
+    if (!listo || !ancla) return
+    const el = document.getElementById(ancla)
+    if (!el) return
+    // Las fotos y la gráfica terminan de cargar después y mueven la página: se vuelve a ajustar
+    const bajar = () => el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const tiempos = [0, 500, 1200].map((ms) => setTimeout(bajar, ms))
+    el.classList.add('seccion-resaltada')
+    const t = setTimeout(() => el.classList.remove('seccion-resaltada'), 2200)
+    return () => [...tiempos, t].forEach(clearTimeout)
+  }, [listo, location.hash])
+
+  useEffect(() => {
+    if (location.state?.aviso) navigate(location.pathname + location.hash, { replace: true, state: null })
   }, [location, navigate])
 
   const vacunas = useMemo(() => (d ? agrupar(d.vacunas, 'applied_on') : []), [d])
@@ -372,6 +387,7 @@ export default function Cuidados() {
 
       {/* Recordatorios con día y hora */}
       <Seccion
+        id="recordatorios"
         titulo="Recordatorios"
         accion={d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? `${LIMITE_RECORDATORIOS} de ${LIMITE_RECORDATORIOS}` : '+ Recordatorio'}
         onAccion={() => (d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? setToast(`Llegaste al máximo de ${LIMITE_RECORDATORIOS} recordatorios pendientes. Marca alguno como listo o bórralo.`) : setHoja({ tipo: 'recordatorio' }))}
