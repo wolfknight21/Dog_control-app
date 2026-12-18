@@ -117,6 +117,30 @@ Condiciones de carrera resueltas en `0007_familia.sql`:
 - Número de dosis: lo calcula un trigger con candado por mascota y vacuna.
 - Invitación usada por dos personas a la vez: el `UPDATE ... WHERE used_by IS NULL` deja entrar solo a una.
 
+## Historial de cambios
+
+<!-- historial:inicio -->
+Cada versión del APK y qué cambió en la app (lo más nuevo arriba). El detalle de cada una está en [CHANGELOG.md](CHANGELOG.md) y en [Releases](https://github.com/wolfknight21/Dog_control-app/releases).
+
+- **[apk-21](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-21)** · 18/12/2026: Otras especies: elegir qué animal es al crear el perfil
+- **[apk-20](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-20)** · 18/12/2026: Contraseña fuerte al crear cuenta y opción de cambiarla en Ajustes
+- **[apk-18](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-18)** · 17/12/2026: Mostrar quién entró: saludo en Inicio y usuario en el menú lateral
+- **[apk-17](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-17)** · 17/12/2026: Diario: flecha y aviso para corregir o borrar una nota
+- **[apk-16](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-16)** · 17/12/2026: Cuidar en familia con dueño y cuidadores, y arreglos de condiciones de carrera
+- **[apk-15](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-15)** · 17/12/2026: Comida por acabarse, diario de salud y curva de peso
+- **[apk-14](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-14)** · 17/12/2026: Diseño adaptable: menú lateral en computadora y columnas en tablet
+- **[apk-13](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-13)** · 16/12/2026: Rutinas editables y avisos que no insisten cuando ya están permitidos
+- **[apk-12](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-12)** · 16/12/2026: Mostrar ¡Creaste tu cuenta exitosamente! al llegar desde el enlace del correo
+- **[apk-11](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-11)** · 16/12/2026: Tratamientos: tocar para editar o borrar, y máximo 10 en la lista
+- **[apk-10](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-10)** · 16/12/2026: APK: insistir con los avisos al abrir la app si están apagados
+- **[apk-9](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-9)** · 16/12/2026: Recordatorios editables, límite de 10, pedir avisos al empezar
+- **[apk-8](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-8)** · 15/12/2026: APK: imprimir o guardar el carné en PDF con la impresión de Android
+- **[apk-5](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-5)** · 15/12/2026: Ajustes: "Como el equipo" en la web y texto de avisos más claro
+- **[apk-4](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-4)** · 15/12/2026: Página "¡Creaste tu cuenta exitosamente!" para el enlace del correo
+- **[apk-3](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-3)** · 15/12/2026: Recordatorios con día y hora, sonido propio, web en GitHub Pages
+- **[apk-2](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-2)** · 15/12/2026: Base del proyecto: Vite + React, PWA, Supabase y esquema inicial; Pantalla de Cuidados con perfil y foto opcional de la mascota; Carné imprimible y avisos push; APK Android con Capacitor y avisos en el teléfono; Android: actualizar a Android Gradle Plugin 9.4 y Gradle 9.6
+<!-- historial:fin -->
+
 ## Pendientes
 
 Cambios identificados, a hacer más adelante:
