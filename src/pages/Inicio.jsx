@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { nombreVisible, useAuth } from '../auth/AuthProvider.jsx'
 import Avatar from '../components/Avatar.jsx'
 import AvisoActivar from '../components/AvisoActivar.jsx'
 import Hoja from '../components/Hoja.jsx'
-import { Flecha } from '../components/Iconos.jsx'
+import { Banera, Campana, Flecha, Gota, Huella, Jeringa, Pastilla, Plato, Reloj } from '../components/Iconos.jsx'
 import Toast from '../components/Toast.jsx'
 import { sincronizarAvisos } from '../lib/avisosNativos.js'
 import { aceptarInvitacion } from '../lib/familia.js'
-import { edad } from '../lib/fechas.js'
+import { edad, fechaCorta, horaCorta } from '../lib/fechas.js'
+import { armarPanel, saludo } from '../lib/hoy.js'
 import { supabase } from '../lib/supabase.js'
 import { CLAVE_INVITACION } from './Unirse.jsx'
 
@@ -17,6 +18,7 @@ export default function Inicio() {
   const navigate = useNavigate()
   const location = useLocation()
   const [mascotas, setMascotas] = useState(null)
+  const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [hoja, setHoja] = useState(false)
   const [codigo, setCodigo] = useState('')
@@ -25,6 +27,22 @@ export default function Inicio() {
   const [toast, setToast] = useState(location.state?.aviso ?? '')
   const cerrarToast = useCallback(() => setToast(''), [])
 
+  const cargar = useCallback(async () => {
+    const inicioHoy = new Date()
+    inicioHoy.setHours(0, 0, 0, 0)
+    const [pets, rut, logs, rec, vac, trat] = await Promise.all([
+      supabase.from('pets').select('id, name, breed, birth_date, photo_path, owner_id, species').order('created_at'),
+      supabase.from('routines').select('*').eq('active', true),
+      supabase.from('routine_logs').select('routine_id, done_at').gte('done_at', inicioHoy.toISOString()),
+      supabase.from('reminders').select('id, pet_id, title, notes, remind_at').eq('done', false).order('remind_at'),
+      supabase.from('vaccines').select('id, pet_id, name, applied_on, next_due_on'),
+      supabase.from('treatments').select('id, pet_id, name, started_on, next_due_on'),
+    ])
+    if (pets.error) setError('No pudimos traer tus mascotas. ¿Ya corriste el SQL de Supabase?')
+    setMascotas(pets.data ?? [])
+    setDatos({ rutinas: rut.data ?? [], logs: logs.data ?? [], recordatorios: rec.data ?? [], vacunas: vac.data ?? [], tratamientos: trat.data ?? [] })
+  }, [])
+
   useEffect(() => {
     // Llegó con un enlace de invitación antes de entrar
     const pendiente = localStorage.getItem(CLAVE_INVITACION)
@@ -32,15 +50,19 @@ export default function Inicio() {
       navigate(`/unirse/${pendiente}`, { replace: true })
       return
     }
-    supabase
-      .from('pets')
-      .select('id, name, breed, birth_date, photo_path, owner_id')
-      .order('created_at')
-      .then(({ data, error }) => {
-        if (error) setError('No pudimos traer tus mascotas. ¿Ya corriste el SQL de Supabase?')
-        setMascotas(data ?? [])
-      })
-  }, [navigate])
+    cargar()
+  }, [navigate, cargar])
+
+  const panel = useMemo(() => (mascotas && datos ? armarPanel({ mascotas, ...datos }) : null), [mascotas, datos])
+
+  async function hecho(ev) {
+    const { data, error } = await supabase.rpc('marcar_hecho', { r: ev.rutina.id })
+    if (error) return setToast('No se pudo anotar. Intenta otra vez.')
+    const fila = data?.[0]
+    setToast(fila && !fila.nuevo ? `Ya estaba marcado a las ${horaCorta(fila.done_at)}` : `${ev.titulo} de ${ev.mascota}: anotado`)
+    cargar()
+    sincronizarAvisos()
+  }
 
   async function unirme(e) {
     e.preventDefault()
@@ -56,15 +78,27 @@ export default function Inicio() {
     }
   }
 
+  const quien = nombreVisible(nombre, session)
+  const nombres = mascotas?.map((m) => m.name) ?? []
+  const deQuien = nombres.length === 0 ? '' : nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`
+
   return (
     <>
-      <header className="topbar">
+      <div className="barra-usuario">
+        <Link to="/ajustes" className="pildora-usuario">
+          <span className="usuario-inicial" aria-hidden="true">{quien.slice(0, 1).toUpperCase()}</span>
+          <span className="pildora-textos">
+            <span className="pildora-sub">Hola de nuevo</span>
+            <b>{quien}</b>
+          </span>
+        </Link>
+        <Link to="/ajustes" className="boton-redondo" aria-label="Avisos y ajustes"><Campana /></Link>
+      </div>
+
+      <header className="panel-cabecera">
         <div className="saludo">
-          <Link to="/ajustes" className="usuario" title={session?.user.email}>
-            <span className="usuario-inicial" aria-hidden="true">{nombreVisible(nombre, session).slice(0, 1).toUpperCase()}</span>
-            Hola, {nombreVisible(nombre, session)}
-          </Link>
-          <h1>Tus mascotas</h1>
+          <h1 className="panel-saludo">{saludo()}, <span className="acento">{quien}</span></h1>
+          <p className="muted">{deQuien ? `Esto es lo de hoy para ${deQuien}.` : 'Registra a tu primera mascota para empezar.'}</p>
         </div>
         <Link to="/mascotas/nueva" className="btn btn-chico">+ Agregar</Link>
       </header>
@@ -79,27 +113,101 @@ export default function Inicio() {
         <div className="vacio stack">
           <p>Aún no tienes mascotas registradas.</p>
           <Link to="/mascotas/nueva" className="btn">Crear el primer perfil</Link>
+          <button className="btn btn-ghost" onClick={() => setHoja(true)}>Tengo un código de invitación</button>
         </div>
       ) : (
-        <ul className="list lista-mascotas">
-          {mascotas.map((m) => (
-            <li key={m.id}>
-              <Link to={`/mascotas/${m.id}`} className="row">
-                <Avatar ruta={m.photo_path} nombre={m.name} tam={48} />
-                <span className="row-body">
-                  <span className="row-title">{m.name}</span>
-                  <span className="muted">
-                    {[m.owner_id !== session?.user.id && 'Lo cuidas', m.breed, edad(m.birth_date)].filter(Boolean).join(' · ') || 'Sin datos todavía'}
-                  </span>
-                </span>
-                <Flecha />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        <div className="panel-cuerpo">
+            {panel && (
+              <div className="tarjetas-resumen">
+                <article className="tarjeta-resumen tono-rosa">
+                  <span className="tarjeta-icono"><Reloj /></span>
+                  <span className="tarjeta-etiqueta">Para hoy</span>
+                  <b className="tarjeta-numero">{panel.pendientes}</b>
+                  <span className="tarjeta-pie">{panel.eventos.length ? `pendientes de ${panel.eventos.length}` : 'Nada programado'}</span>
+                  <span className="tarjeta-deco" aria-hidden="true"><Huella /></span>
+                </article>
+                <article className="tarjeta-resumen tono-azul">
+                  <span className="tarjeta-icono"><Jeringa /></span>
+                  <span className="tarjeta-etiqueta">Próxima vacuna o tratamiento</span>
+                  <b className="tarjeta-numero">{panel.proxima ? (panel.proxima.dias === 0 ? 'Hoy' : `${panel.proxima.dias} d`) : '—'}</b>
+                  <span className="tarjeta-pie">{panel.proxima ? `${panel.proxima.name} · ${panel.proxima.mascota}, ${fechaCorta(panel.proxima.next_due_on)}` : 'Sin fechas pendientes'}</span>
+                  <span className="tarjeta-deco" aria-hidden="true"><Pastilla /></span>
+                </article>
+                {panel.comida ? (
+                  <article className={`tarjeta-resumen ${panel.comida.quedan <= 5 ? 'tono-ambar' : 'tono-verde'}`}>
+                    <span className="tarjeta-icono"><Plato /></span>
+                    <span className="tarjeta-etiqueta">Comida en el saco</span>
+                    <b className="tarjeta-numero">{panel.comida.quedan <= 0 ? '0 d' : `${panel.comida.quedan} d`}</b>
+                    <span className="tarjeta-pie">{`${panel.comida.etiqueta || 'Saco'} · ${panel.comida.mascota}`}</span>
+                    <span className="tarjeta-deco" aria-hidden="true"><Plato /></span>
+                  </article>
+                ) : (
+                  <article className="tarjeta-resumen tono-verde">
+                    <span className="tarjeta-icono"><Campana /></span>
+                    <span className="tarjeta-etiqueta">Recordatorios</span>
+                    <b className="tarjeta-numero">{panel.recordatoriosPendientes}</b>
+                    <span className="tarjeta-pie">{panel.recordatoriosPendientes === 1 ? 'pendiente' : 'pendientes'}</span>
+                    <span className="tarjeta-deco" aria-hidden="true"><Campana /></span>
+                  </article>
+                )}
+              </div>
+            )}
 
-      <button className="btn-texto" style={{ alignSelf: 'flex-start' }} onClick={() => setHoja(true)}>Tengo un código de invitación</button>
+            <section className="stack panel-mascotas" style={{ gap: 'var(--s-12)' }}>
+              <h2 className="panel-titulo">Tus mascotas</h2>
+              <ul className="list lista-mascotas">
+                {mascotas.map((m) => (
+                  <li key={m.id}>
+                    <Link to={`/mascotas/${m.id}`} className="row">
+                      <Avatar ruta={m.photo_path} nombre={m.name} tam={48} />
+                      <span className="row-body">
+                        <span className="row-title">{m.name}</span>
+                        <span className="muted">
+                          {[m.owner_id !== session?.user.id && 'Lo cuidas', m.breed, edad(m.birth_date)].filter(Boolean).join(' · ') || 'Sin datos todavía'}
+                        </span>
+                      </span>
+                      <Flecha />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <button className="btn-texto" style={{ alignSelf: 'flex-start' }} onClick={() => setHoja(true)}>Tengo un código de invitación</button>
+            </section>
+
+          {panel && (
+            <aside className="panel-hoy">
+              <h2 className="panel-titulo">Hoy</h2>
+              {panel.eventos.length === 0 ? (
+                <p className="vacio">No hay nada programado para hoy. Agrega rutinas o recordatorios en el perfil de cada mascota.</p>
+              ) : (
+                <ol className="linea-tiempo">
+                  {panel.eventos.map((ev) => {
+                    const Icono = { comida: Plato, hidratacion: Gota, bano: Banera, recordatorio: Campana, vacuna: Jeringa, tratamiento: Pastilla }[ev.tipo] ?? Huella
+                    const esRutina = Boolean(ev.rutina)
+                    return (
+                      <li key={ev.id} className={`evento${ev.hecho ? ' hecho' : ''}${ev.atrasado && !ev.hecho ? ' atrasado' : ''}`}>
+                        <span className="evento-hora">{ev.tipo === 'vacuna' || ev.tipo === 'tratamiento' || (ev.tipo === 'bano' && ev.atrasado) ? 'Hoy' : horaCorta(ev.cuando)}</span>
+                        <div className="evento-tarjeta">
+                          <span className="evento-icono"><Icono /></span>
+                          <Link to={`/mascotas/${ev.petId}`} className="row-body evento-cuerpo">
+                            <span className="row-title">{ev.titulo}</span>
+                            <span className="muted">{[ev.mascota, ev.detalle, ev.atrasado && !ev.hecho && ev.tipo !== 'vacuna' && ev.tipo !== 'tratamiento' && 'Atrasado'].filter(Boolean).join(' · ')}</span>
+                          </Link>
+                          {ev.hecho ? (
+                            <span className="evento-listo" aria-label="Hecho">✓</span>
+                          ) : esRutina ? (
+                            <button className="btn btn-chico btn-ghost" onClick={() => hecho(ev)}>Hecho</button>
+                          ) : null}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+            </aside>
+          )}
+        </div>
+      )}
 
       <Hoja abierta={hoja} titulo="Unirme con un código" onCerrar={() => setHoja(false)}>
         <form className="stack" onSubmit={unirme}>

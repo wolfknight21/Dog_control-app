@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ReglasContrasena from '../components/ReglasContrasena.jsx'
 import { esFuerte } from '../lib/contrasena.js'
+import { Huella } from '../components/Iconos.jsx'
 import { esNativo } from '../lib/plataforma.js'
 import { supabase } from '../lib/supabase.js'
 import { urlConfirmacion } from '../lib/urls.js'
@@ -14,6 +15,13 @@ export default function Login() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
+  // Bienvenida solo la primera vez en este dispositivo
+  const [bienvenida, setBienvenida] = useState(() => !localStorage.getItem('bienvenida-vista'))
+
+  function empezar() {
+    localStorage.setItem('bienvenida-vista', '1')
+    setBienvenida(false)
+  }
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -35,12 +43,34 @@ export default function Login() {
     }
   }
 
+  const heroe = (
+    <section className={`bienvenida${bienvenida ? '' : ' bienvenida-compacta'}`}>
+      <div className="bienvenida-arriba" aria-hidden="true">
+        {Array.from({ length: 14 }, (_, i) => <span key={i} className={`huella-fondo h${i}`}><Huella /></span>)}
+      </div>
+      <div className="bienvenida-panel">
+        <span className="bienvenida-sello" aria-hidden="true"><Huella /></span>
+        <h1 className="titulo-grande">El lugar feliz de <span className="acento-claro">tu mascota</span></h1>
+        <p>Vacunas, baños, comidas y agua, todo en un solo lugar y con aviso a tiempo.</p>
+        {bienvenida && (
+          <button className="boton-empezar" onClick={empezar}>
+            <span className="boton-empezar-huella" aria-hidden="true"><Huella /></span>
+            Empezar
+          </button>
+        )}
+      </div>
+    </section>
+  )
+
+  if (bienvenida) return <main className="pantalla-bienvenida">{heroe}</main>
+
   return (
-    <main className="app" style={{ justifyContent: 'center' }}>
+    <main className="pantalla-entrar">
+      {heroe}
+      <div className="entrar-form">
       <header className="stack" style={{ gap: 'var(--s-8)' }}>
         <span className="label-caps">Control de mascotas</span>
-        <h1>{modo === 'entrar' ? 'Hola de nuevo' : 'Crea tu cuenta'}</h1>
-        <p className="muted">Vacunas, baños, comidas y agua de tu mascota, todo en un lugar.</p>
+        <h1 className="titulo-grande">{modo === 'entrar' ? <>Hola <span className="acento">de nuevo</span></> : <>Crea tu <span className="acento">cuenta</span></>}</h1>
       </header>
 
       <form className="stack" onSubmit={onSubmit}>
@@ -88,6 +118,7 @@ export default function Login() {
           {modo === 'entrar' ? 'Crea tu cuenta' : 'Entra'}
         </button>
       </p>
+      </div>
     </main>
   )
 }

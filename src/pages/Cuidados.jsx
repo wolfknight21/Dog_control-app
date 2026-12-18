@@ -17,6 +17,7 @@ import { supabase } from '../lib/supabase.js'
 import { especieNombre } from '../lib/especies.js'
 import { useAuth } from '../auth/AuthProvider.jsx'
 import Familia from '../components/Familia.jsx'
+import FotoHeroe from '../components/FotoHeroe.jsx'
 import { integrantes, nombreDe } from '../lib/familia.js'
 
 const PRONTO = 14
@@ -164,10 +165,11 @@ export default function Cuidados() {
 
       <div className="cuidados-arriba">
       <div className="stack">
+      <FotoHeroe ruta={pet.photo_path} nombre={pet.name} />
       {/* Encabezado tipo perfil */}
       <section className="perfil">
         <div className="perfil-info">
-          <h1 className="perfil-nombre">{pet.name}</h1>
+          <h1 className="perfil-nombre titulo-grande">{pet.name}</h1>
           <p className="perfil-bio">{bio || especieNombre(pet.species)}</p>
           {pet.microchip && <p className="muted">Microchip {pet.microchip}</p>}
           <p className="perfil-stats">
@@ -182,6 +184,23 @@ export default function Cuidados() {
         {esDueno && <Link to={`/mascotas/${pet.id}/editar`} className="btn btn-secundario">Editar perfil</Link>}
         <button className="btn btn-ghost" onClick={() => setHoja({ tipo: 'peso' })}>Anotar peso</button>
       </div>
+
+      {/* Atajos de colores a cada sección (teléfono) */}
+      <nav className="mosaicos" aria-label="Ir a">
+        {[
+          ['vacunas', 'Vacunas', `${d.vacunas.length} anotadas`, Jeringa, 'tono-rosa'],
+          ['desparasitacion', 'Desparasitación', `${d.tratamientos.length} anotados`, Pastilla, 'tono-verde'],
+          ['peso', 'Peso', ultimoPeso ? formatoKg(ultimoPeso.kg) : 'Sin pesajes', Bascula, 'tono-ambar'],
+          ['rutinas', 'Rutinas', `${rutinas.length} activas`, Plato, 'tono-azul'],
+        ].map(([ancla, titulo, sub, Icono, tono]) => (
+          <a key={ancla} href={`#${ancla}`} className={`mosaico ${tono}`} onClick={(e) => { e.preventDefault(); document.getElementById(ancla)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
+            <span className="tarjeta-icono"><Icono /></span>
+            <b>{titulo}</b>
+            <span>{sub}</span>
+            <span className="mosaico-flecha" aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </nav>
 
       </div>
 
@@ -227,7 +246,7 @@ export default function Cuidados() {
 
       <div className="cuidados-grid">
       {/* Vacunas */}
-      <Seccion titulo="Su pauta" accion="+ Vacuna" onAccion={() => setHoja({ tipo: 'vacuna' })}>
+      <Seccion id="vacunas" titulo="Su pauta" accion="+ Vacuna" onAccion={() => setHoja({ tipo: 'vacuna' })}>
         {vacunas.length === 0 ? (
           <Vacio texto="Todavía no hay vacunas anotadas." />
         ) : (
@@ -256,7 +275,7 @@ export default function Cuidados() {
       </Seccion>
 
       {/* Tratamientos */}
-      <Seccion titulo="Desparasitación" accion="+ Tratamiento" onAccion={() => setHoja({ tipo: 'tratamiento' })}>
+      <Seccion id="desparasitacion" titulo="Desparasitación" accion="+ Tratamiento" onAccion={() => setHoja({ tipo: 'tratamiento' })}>
         {tratamientos.length === 0 ? (
           <Vacio texto={`${TIPOS_TRAT.desparasitacion_interna} y externa, pastillas, lo que le des.`} />
         ) : (
@@ -289,7 +308,7 @@ export default function Cuidados() {
       </Seccion>
 
       {/* Peso con su curva */}
-      <Seccion titulo="Peso" accion="+ Peso" onAccion={() => setHoja({ tipo: 'peso' })}>
+      <Seccion id="peso" titulo="Peso" accion="+ Peso" onAccion={() => setHoja({ tipo: 'peso' })}>
         <ul className="list">
           <li>
             <button className="row row-boton" onClick={() => setHoja({ tipo: 'peso' })}>
@@ -320,7 +339,7 @@ export default function Cuidados() {
       </Seccion>
 
       {/* Diario de salud */}
-      <Seccion titulo="Diario de salud" accion="+ Nota" onAccion={() => setHoja({ tipo: 'diario' })}>
+      <Seccion id="diario" titulo="Diario de salud" accion="+ Nota" onAccion={() => setHoja({ tipo: 'diario' })}>
         {d.diario.length === 0 ? (
           <Vacio texto="Anota lo raro que notes: vómitos, rasquidos, cojera. Le sirve a tu veterinaria y sale en el carné." />
         ) : (
@@ -382,7 +401,7 @@ export default function Cuidados() {
       </Seccion>
 
       {/* Rutinas */}
-      <Seccion titulo="Rutinas" accion="+ Rutina" onAccion={() => setHoja({ tipo: 'rutina' })}>
+      <Seccion id="rutinas" titulo="Rutinas" accion="+ Rutina" onAccion={() => setHoja({ tipo: 'rutina' })}>
         {rutinas.length === 0 ? (
           <div className="atajos">
             <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'comida' })}>+ Comidas</button>
@@ -451,11 +470,11 @@ export default function Cuidados() {
   )
 }
 
-function Seccion({ titulo, accion, onAccion, children }) {
+function Seccion({ id, titulo, accion, onAccion, children }) {
   return (
-    <section className="stack" style={{ gap: 'var(--s-12)' }}>
+    <section id={id} className="stack seccion" style={{ gap: 'var(--s-12)' }}>
       <div className="seccion-cabecera">
-        <h2>{titulo}</h2>
+        <h2 className="panel-titulo">{titulo}</h2>
         <button className="btn-texto" onClick={onAccion}>{accion}</button>
       </div>
       {children}

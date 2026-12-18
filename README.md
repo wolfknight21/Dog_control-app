@@ -17,6 +17,7 @@ App para llevar las vacunas, tratamientos, baños, comidas y agua de tu mascota 
 - **Carné** imprimible o en PDF con vacunas, tratamientos, pesos y diario.
 - **Cuidar en familia:** invita a otras personas con un código de un solo uso.
 - **Diseño adaptable:** una columna en teléfono, dos en tablet y menú lateral en computadora.
+- **Panel del día:** saludo, tarjetas de resumen de colores y la línea de tiempo de lo que toca hoy. Pantalla de bienvenida y foto grande de la mascota en teléfono.
 
 ## Descargar y usar
 
@@ -57,7 +58,7 @@ Cada tabla tiene reglas RLS: cada persona solo ve y edita lo suyo.
 - Vite + React
 - Supabase (auth y base de datos) con `@supabase/supabase-js`
 - `vite-plugin-pwa` para que se pueda instalar desde el navegador
-- Estilos propios con los tokens de `DESIGN.md`, en `src/styles/tokens.css`
+- Estilos propios con los tokens de `DESIGN.md` (naranja, morado y vino; Bowlby One y DM Sans), en `src/styles/tokens.css`
 
 ## Correo de confirmación
 

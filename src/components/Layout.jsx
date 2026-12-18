@@ -1,9 +1,10 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { nombreVisible, useAuth } from '../auth/AuthProvider.jsx'
+import { Casa, Engrane, Huella } from './Iconos.jsx'
 
 const tabs = [
-  { to: '/', label: 'Inicio', end: true },
-  { to: '/ajustes', label: 'Ajustes' },
+  { to: '/', label: 'Inicio', end: true, Icono: Casa },
+  { to: '/ajustes', label: 'Ajustes', Icono: Engrane },
 ]
 
 // Inicio y Cuidados aprovechan todo el ancho en computadora; formularios, carné y ajustes se leen mejor angostos
@@ -23,10 +24,11 @@ export default function Layout() {
       </main>
       <nav className="tabbar" aria-label="Secciones">
         <div className="tabbar-inner">
-          <span className="tabbar-marca" aria-hidden="true">Control de mascotas</span>
+          <span className="tabbar-marca" aria-hidden="true"><Huella /> Control de mascotas</span>
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `tab${isActive || (t.to === '/' && pathname.startsWith('/mascotas')) ? ' active' : ''}`}>
-              {t.label}
+              <t.Icono />
+              <span>{t.label}</span>
             </NavLink>
           ))}
           <NavLink to="/ajustes" className="tabbar-usuario" title="Tu cuenta">
