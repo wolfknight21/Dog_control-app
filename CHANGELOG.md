@@ -4,6 +4,10 @@ Qué cambió en la app en cada versión. Solo cuentan los cambios a la app: los 
 
 Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases). La más nueva siempre está en [este enlace](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk).
 
+## [apk-22](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-22) · 18/12/2026
+
+- **Nuevo diseño: panel del día, bienvenida y paleta naranja, morado y vino**
+
 ## [apk-21](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-21) · 18/12/2026
 
 - **Otras especies: elegir qué animal es al crear el perfil**

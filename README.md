@@ -123,6 +123,7 @@ Condiciones de carrera resueltas en `0007_familia.sql`:
 <!-- historial:inicio -->
 Cada versión del APK y qué cambió en la app (lo más nuevo arriba). El detalle de cada una está en [CHANGELOG.md](CHANGELOG.md) y en [Releases](https://github.com/wolfknight21/Dog_control-app/releases).
 
+- **[apk-22](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-22)** · 18/12/2026: Nuevo diseño: panel del día, bienvenida y paleta naranja, morado y vino
 - **[apk-21](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-21)** · 18/12/2026: Otras especies: elegir qué animal es al crear el perfil
 - **[apk-20](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-20)** · 18/12/2026: Contraseña fuerte al crear cuenta y opción de cambiarla en Ajustes
 - **[apk-18](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-18)** · 17/12/2026: Mostrar quién entró: saludo en Inicio y usuario en el menú lateral
