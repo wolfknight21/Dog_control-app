@@ -4,6 +4,13 @@ Qué cambió en la app en cada versión. Solo cuentan los cambios a la app: los 
 
 Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases). La más nueva siempre está en [este enlace](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk).
 
+## [apk-21](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-21) · 18/12/2026
+
+- **Otras especies: elegir qué animal es al crear el perfil**
+  - Perro, gato, ave, conejo, hurón, roedor, reptil, pez, caballo u otro escrito a mano.
+  - Vacunas sugeridas según el animal.
+  - Textos de la app hablan de mascotas, no solo de perros.
+
 ## [apk-20](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-20) · 18/12/2026
 
 - **Contraseña fuerte al crear cuenta y opción de cambiarla en Ajustes**
