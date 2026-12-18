@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase.js'
 import CambiarContrasena from '../components/CambiarContrasena.jsx'
 import Hoja from '../components/Hoja.jsx'
 import Toast from '../components/Toast.jsx'
-import { getTheme, setTheme } from '../lib/theme.js'
+import { getTheme, guardarTemaEnCuenta, setTheme } from '../lib/theme.js'
 
 const TEXTO_ESTADO = {
   activo: esNativo ? 'Activados en este teléfono' : 'Activados en este dispositivo',
@@ -52,7 +52,15 @@ export default function Ajustes() {
   function cambiarTema(e) {
     setTemaLocal(e.target.value)
     setTheme(e.target.value)
+    guardarTemaEnCuenta(e.target.value).then((ok) => ok || setToast('El tema quedó en este equipo, pero no se pudo guardar en tu cuenta.'))
   }
+
+  // Si llega el tema guardado en la cuenta después de abrir Ajustes
+  useEffect(() => {
+    const leer = () => setTemaLocal(getTheme())
+    window.addEventListener('tema-cambio', leer)
+    return () => window.removeEventListener('tema-cambio', leer)
+  }, [])
 
   async function alternarAvisos() {
     setOcupado(true)

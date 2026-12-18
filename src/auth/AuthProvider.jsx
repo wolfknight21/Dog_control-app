@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { traerTemaDeCuenta } from '../lib/theme.js'
 
 const AuthContext = createContext({ session: null, loading: true, nombre: '', setNombre: () => {} })
 
@@ -25,6 +26,7 @@ export function AuthProvider({ children }) {
       setNombre('')
       return
     }
+    traerTemaDeCuenta()
     supabase.from('profiles').select('name').eq('id', uid).maybeSingle().then(({ data }) => vivo && setNombre(data?.name ?? ''))
     return () => {
       vivo = false

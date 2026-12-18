@@ -30,17 +30,19 @@ export default function Inicio() {
   const cargar = useCallback(async () => {
     const inicioHoy = new Date()
     inicioHoy.setHours(0, 0, 0, 0)
-    const [pets, rut, logs, rec, vac, trat] = await Promise.all([
+    const [pets, rut, logs, rec, vac, trat, pesos, diario] = await Promise.all([
       supabase.from('pets').select('id, name, breed, birth_date, photo_path, owner_id, species').order('created_at'),
       supabase.from('routines').select('*').eq('active', true),
       supabase.from('routine_logs').select('routine_id, done_at').gte('done_at', inicioHoy.toISOString()),
       supabase.from('reminders').select('id, pet_id, title, notes, remind_at').eq('done', false).order('remind_at'),
       supabase.from('vaccines').select('id, pet_id, name, applied_on, next_due_on'),
       supabase.from('treatments').select('id, pet_id, name, started_on, next_due_on'),
+      supabase.from('weights').select('id, pet_id, kg, measured_on').order('measured_on', { ascending: false }).limit(10),
+      supabase.from('journal_entries').select('id, pet_id, text, happened_on').order('happened_on', { ascending: false }).limit(10),
     ])
     if (pets.error) setError('No pudimos traer tus mascotas. ¿Ya corriste el SQL de Supabase?')
     setMascotas(pets.data ?? [])
-    setDatos({ rutinas: rut.data ?? [], logs: logs.data ?? [], recordatorios: rec.data ?? [], vacunas: vac.data ?? [], tratamientos: trat.data ?? [] })
+    setDatos({ rutinas: rut.data ?? [], logs: logs.data ?? [], recordatorios: rec.data ?? [], vacunas: vac.data ?? [], tratamientos: trat.data ?? [], pesos: pesos.data ?? [], diario: diario.data ?? [] })
   }, [])
 
   useEffect(() => {
@@ -157,6 +159,55 @@ export default function Inicio() {
                   </Link>
                 )}
               </div>
+            )}
+
+            {panel && (
+              <section className="cartilla tono-cartilla" aria-labelledby="t-cartilla">
+                <h2 id="t-cartilla" className="cartilla-titulo">Anotaciones</h2>
+                {panel.anotaciones.length === 0 ? (
+                  <p className="cartilla-vacia">Todavía no hay anotaciones. Lo que anotes en vacunas, tratamientos, peso o diario sale aquí.</p>
+                ) : (
+                  <ul className="cartilla-lista">
+                    {panel.anotaciones.map((a) => (
+                      <li key={a.id}>
+                        <Link to={`/mascotas/${a.petId}#${a.ancla}`} className="cartilla-fila">
+                          <Avatar ruta={a.mascota.photo_path} nombre={a.mascota.name} tam={36} />
+                          <span className="cartilla-texto">
+                            <b>{mascotas.length > 1 ? `${a.mascota.name} · ${a.texto}` : a.texto}</b>
+                            <span>{fechaCorta(a.fecha)}</span>
+                          </span>
+                          <span className="cartilla-pildora">{a.tipo}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {panel && (
+              <section className="informe" aria-labelledby="t-informe">
+                <h2 id="t-informe" className="cartilla-titulo">Informe de tus mascotas</h2>
+                <table className="informe-tabla">
+                  <thead>
+                    <tr><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Próxima cita</th></tr>
+                  </thead>
+                  <tbody>
+                    {panel.informe.map((f) => (
+                      <tr key={f.mascota.id} onClick={() => navigate(`/mascotas/${f.mascota.id}${f.proxima ? `#${f.proxima.ancla}` : ''}`)}>
+                        <th scope="row">
+                          <Link to={`/mascotas/${f.mascota.id}${f.proxima ? `#${f.proxima.ancla}` : ''}`} className="informe-nombre" onClick={(e) => e.stopPropagation()}>
+                            <Avatar ruta={f.mascota.photo_path} nombre={f.mascota.name} tam={32} />
+                            <span>{f.mascota.name}</span>
+                          </Link>
+                        </th>
+                        <td><span className={`estado estado-${f.estado}`}>{{ 'al-dia': 'Al día', pendiente: `${f.pendientes} para hoy`, atrasado: 'Atrasado' }[f.estado]}</span></td>
+                        <td>{f.proxima ? <><span className="informe-cita">{f.proxima.titulo}</span><span className="informe-fecha">{fechaCorta(f.proxima.cuando)}{f.proxima.conHora ? `, ${horaCorta(f.proxima.cuando)}` : ''}</span></> : <span className="informe-fecha">Sin cita</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
             )}
 
             <section className="stack panel-mascotas" style={{ gap: 'var(--s-12)' }}>

@@ -824,3 +824,69 @@ a.tarjeta-resumen:focus-visible { outline: 3px solid var(--acento); outline-offs
 .seccion { border-radius: var(--r-md); transition: box-shadow 0.4s ease; }
 .seccion-resaltada { box-shadow: 0 0 0 3px var(--acento), 0 0 0 10px color-mix(in srgb, var(--acento) 18%, transparent); }
 @media (prefers-reduced-motion: reduce) { a.tarjeta-resumen { transition: none; } a.tarjeta-resumen:hover { translate: none; } }
+
+/* Cartilla de anotaciones (naranja) e informe de mascotas (lima) ----------------- */
+.panel-cuerpo { grid-template-areas: 'tarjetas' 'hoy' 'cartilla' 'informe' 'mascotas'; }
+.cartilla { grid-area: cartilla; }
+.informe { grid-area: informe; }
+.cartilla, .informe {
+  display: flex; flex-direction: column; gap: var(--s-12); min-width: 0;
+  padding: var(--s-16); border-radius: var(--r-lg);
+}
+.cartilla { background: #ffb866; color: #2a0f0f; }
+.informe { background: var(--lima-soft); color: var(--text); }
+.cartilla-titulo { font-size: var(--fs-18); text-transform: uppercase; }
+.cartilla-vacia { font-size: var(--fs-14); }
+.cartilla-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-8); }
+.cartilla-fila {
+  display: flex; align-items: center; gap: var(--s-12); padding: var(--s-8) var(--s-12) var(--s-8) var(--s-8);
+  border-radius: 999px; background: rgb(255 255 255 / 0.45); color: inherit; text-decoration: none;
+}
+.cartilla-lista li:first-child .cartilla-fila { background: #fff8ee; box-shadow: 0 2px 8px rgb(59 10 10 / 0.12); }
+.cartilla-fila:hover { background: rgb(255 255 255 / 0.7); }
+.cartilla-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.cartilla-texto b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); }
+.cartilla-texto span { font-size: 12px; opacity: 0.8; }
+.cartilla-pildora { flex: none; padding: var(--s-4) var(--s-12); border-radius: 999px; background: #3b0a0a; color: #fff4e6; font-size: 12px; font-weight: 700; }
+.cartilla-lista li:not(:first-child) .cartilla-pildora { background: rgb(59 10 10 / 0.14); color: #3b0a0a; }
+
+.informe-tabla { width: 100%; border-collapse: separate; border-spacing: 0 var(--s-8); font-size: var(--fs-14); table-layout: fixed; }
+.informe-tabla thead th { text-align: left; font-size: 12px; font-weight: 700; padding: 0 var(--s-8); }
+.informe-tabla thead th:first-child { width: 36%; }
+.informe-tabla thead th:nth-child(2) { width: 28%; }
+.informe-tabla tbody tr { cursor: pointer; }
+.informe-tabla tbody th, .informe-tabla tbody td { background: color-mix(in srgb, var(--surface) 55%, transparent); padding: var(--s-8); text-align: left; font-weight: 400; vertical-align: middle; }
+.informe-tabla tbody tr:hover > * { background: color-mix(in srgb, var(--surface) 85%, transparent); }
+.informe-tabla tbody th { border-radius: 999px 0 0 999px; }
+.informe-tabla tbody td:last-child { border-radius: 0 999px 999px 0; }
+.informe-nombre { display: flex; align-items: center; gap: var(--s-8); color: inherit; text-decoration: none; font-weight: 700; min-width: 0; }
+.informe-nombre span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.informe-cita { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.informe-fecha { display: block; font-size: 12px; color: var(--text-muted); }
+.estado { display: inline-block; padding: 2px var(--s-8); border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.estado-al-dia { background: var(--lima); color: var(--surface); }
+.estado-pendiente { background: var(--warning-soft); color: var(--warning); }
+.estado-atrasado { background: var(--danger-soft); color: var(--danger); }
+
+/* En oscuro la cartilla baja a un naranja profundo */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) .cartilla { background: #5a2408; color: var(--text); }
+  :root:not([data-tema='claro']) .cartilla-fila { background: rgb(255 255 255 / 0.06); }
+  :root:not([data-tema='claro']) .cartilla-lista li:first-child .cartilla-fila { background: rgb(255 255 255 / 0.12); box-shadow: none; }
+  :root:not([data-tema='claro']) .cartilla-pildora { background: var(--acento); color: #2a0d0d; }
+  :root:not([data-tema='claro']) .cartilla-lista li:not(:first-child) .cartilla-pildora { background: rgb(255 255 255 / 0.12); color: var(--text); }
+}
+:root[data-tema='oscuro'] .cartilla { background: #5a2408; color: var(--text); }
+:root[data-tema='oscuro'] .cartilla-fila { background: rgb(255 255 255 / 0.06); }
+:root[data-tema='oscuro'] .cartilla-lista li:first-child .cartilla-fila { background: rgb(255 255 255 / 0.12); box-shadow: none; }
+:root[data-tema='oscuro'] .cartilla-pildora { background: var(--acento); color: #2a0d0d; }
+:root[data-tema='oscuro'] .cartilla-lista li:not(:first-child) .cartilla-pildora { background: rgb(255 255 255 / 0.12); color: var(--text); }
+
+@media (min-width: 768px) {
+  .panel-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'tarjetas tarjetas' 'cartilla informe' 'hoy hoy' 'mascotas mascotas'; }
+  .cartilla, .informe { padding: var(--s-24); }
+}
+@media (min-width: 1100px) {
+  .panel-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 360px; grid-template-rows: auto auto 1fr; grid-template-areas: 'tarjetas tarjetas hoy' 'cartilla informe hoy' 'mascotas mascotas hoy'; }
+}
+.tabbar { z-index: 20; }
