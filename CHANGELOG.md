@@ -4,6 +4,10 @@ Qué cambió en la app en cada versión. Solo cuentan los cambios a la app: los 
 
 Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases). La más nueva siempre está en [este enlace](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk).
 
+## [apk-27](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-27) · 19/12/2026
+
+- **Hecho por toma aunque haya otro reciente; Anotaciones caducan; sin resaltado azul al tocar**
+
 ## [apk-26](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-26) · 19/12/2026
 
 - **Hoy: cada Hecho cuenta para la hora que ya llegó, no para la primera del día**

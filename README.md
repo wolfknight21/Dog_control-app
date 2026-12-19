@@ -124,6 +124,7 @@ Condiciones de carrera resueltas en `0007_familia.sql`:
 <!-- historial:inicio -->
 Cada versión del APK y qué cambió en la app (lo más nuevo arriba). El detalle de cada una está en [CHANGELOG.md](CHANGELOG.md) y en [Releases](https://github.com/wolfknight21/Dog_control-app/releases).
 
+- **[apk-27](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-27)** · 19/12/2026: Hecho por toma aunque haya otro reciente;  Anotaciones caducan;  sin resaltado azul al tocar
 - **[apk-26](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-26)** · 19/12/2026: Hoy: cada Hecho cuenta para la hora que ya llegó, no para la primera del día
 - **[apk-25](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-25)** · 18/12/2026: Rutina: cada pestaña con su propio nombre;  Anotaciones sin peso, con citas y tratamientos
 - **[apk-24](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-24)** · 18/12/2026: Anotaciones e informe de mascotas en el panel;  el tema se guarda en la cuenta
