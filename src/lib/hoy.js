@@ -9,6 +9,23 @@ function aHoy(hhmm) {
   return f
 }
 
+// A qué hora del día corresponde cada "Hecho": a la hora más reciente que ya llegó
+// (o llega en menos de una hora) y no estaba marcada. Si todas esas ya estaban, a la primera libre.
+// Así un Hecho a las 17:05 cuenta para la toma de las 17:00 y no para la de las 9:00.
+export function asignarHechos(horas, marcas) {
+  const cubiertas = new Set()
+  for (const m of [...marcas].sort((a, b) => a - b)) {
+    const limite = m.getTime() + 60 * 60 * 1000
+    let elegida = -1
+    horas.forEach((h, i) => {
+      if (!cubiertas.has(i) && h.getTime() <= limite) elegida = i
+    })
+    if (elegida === -1) elegida = horas.findIndex((_, i) => !cubiertas.has(i))
+    if (elegida !== -1) cubiertas.add(elegida)
+  }
+  return cubiertas
+}
+
 // Última dosis de cada vacuna o tratamiento por mascota
 function ultimas(filas, campo) {
   const m = new Map()
@@ -28,7 +45,12 @@ export function armarPanel({ mascotas, rutinas, logs, recordatorios, vacunas, tr
 
   // Cuántas veces se marcó hoy cada rutina
   const hechosHoy = {}
-  for (const l of logs) if (new Date(l.done_at).toDateString() === new Date().toDateString()) hechosHoy[l.routine_id] = (hechosHoy[l.routine_id] ?? 0) + 1
+  const marcasHoy = {}
+  for (const l of logs) {
+    if (new Date(l.done_at).toDateString() !== new Date().toDateString()) continue
+    hechosHoy[l.routine_id] = (hechosHoy[l.routine_id] ?? 0) + 1
+    ;(marcasHoy[l.routine_id] ??= []).push(new Date(l.done_at))
+  }
 
   for (const r of rutinas) {
     if (!nombre[r.pet_id]) continue
@@ -41,6 +63,7 @@ export function armarPanel({ mascotas, rutinas, logs, recordatorios, vacunas, tr
       continue
     }
     const horas = [...(r.times ?? [])].map((h) => h.slice(0, 5)).sort()
+    const cubiertas = asignarHechos(horas.map(aHoy), marcasHoy[r.id] ?? [])
     horas.forEach((h, i) => {
       eventos.push({
         id: `${r.id}-${h}`,
@@ -51,8 +74,7 @@ export function armarPanel({ mascotas, rutinas, logs, recordatorios, vacunas, tr
         detalle: r.amount,
         petId: r.pet_id,
         mascota: nombre[r.pet_id],
-        // La primera hora del día se da por hecha con el primer "Hecho", la segunda con el segundo…
-        hecho: (hechosHoy[r.id] ?? 0) > i,
+        hecho: cubiertas.has(i),
       })
     })
   }
