@@ -891,3 +891,10 @@ a.tarjeta-resumen:focus-visible { outline: 3px solid var(--acento); outline-offs
   .panel-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 360px; grid-template-rows: auto auto 1fr; grid-template-areas: 'tarjetas tarjetas hoy' 'cartilla informe hoy' 'mascotas mascotas hoy'; }
 }
 .tabbar { z-index: 20; }
+
+/* Sin el recuadro azul de Android al tocar; en su lugar un leve hundido */
+* { -webkit-tap-highlight-color: transparent; }
+a, button, .row-boton, .informe-tabla tbody tr { touch-action: manipulation; }
+:is(.tarjeta-resumen, .mosaico, .cartilla-fila, .row-boton, a.row, .evento-cuerpo, .btn, .tab, .chip):active { scale: 0.98; }
+.informe-tabla tbody tr:active > * { background: color-mix(in srgb, var(--surface) 85%, transparent); }
+:focus:not(:focus-visible) { outline: none; }

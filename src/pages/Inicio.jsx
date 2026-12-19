@@ -61,7 +61,17 @@ export default function Inicio() {
     const { data, error } = await supabase.rpc('marcar_hecho', { r: ev.rutina.id })
     if (error) return setToast('No se pudo anotar. Intenta otra vez.')
     const fila = data?.[0]
-    setToast(fila && !fila.nuevo ? `Ya estaba marcado a las ${horaCorta(fila.done_at)}` : `${ev.titulo} de ${ev.mascota}: anotado`)
+    // El servidor no anota dos "Hecho" seguidos (30 min) para evitar duplicados entre dos personas.
+    // Si la rutina tiene varias horas y lo que ya estaba cubre otra toma (no es un doble toque de hace
+    // segundos), esta toma sí es nueva: se anota aparte.
+    const otraToma = fila && !fila.nuevo && (ev.rutina.times?.length ?? 0) > 1 && Date.now() - new Date(fila.done_at).getTime() > 2 * 60 * 1000
+    if (otraToma) {
+      const { error: e2 } = await supabase.from('routine_logs').insert({ routine_id: ev.rutina.id, pet_id: ev.petId, owner_id: session.user.id })
+      if (e2) return setToast('No se pudo anotar. Intenta otra vez.')
+      setToast(`${ev.titulo} de ${ev.mascota}: anotado`)
+    } else {
+      setToast(fila && !fila.nuevo ? `Ya estaba marcado a las ${horaCorta(fila.done_at)}` : `${ev.titulo} de ${ev.mascota}: anotado`)
+    }
     cargar()
     sincronizarAvisos()
   }

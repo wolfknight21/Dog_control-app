@@ -139,10 +139,20 @@ function armarAnotaciones({ mascotas, vacunas, tratamientos, recordatoriosTodos,
     }),
     ...(vacunas ?? []).map((v) => ({ id: `v${v.id}`, petId: v.pet_id, fecha: v.applied_on, texto: v.name, tipo: 'Vacuna', ancla: 'vacunas' })),
     ...(diario ?? []).map((n) => ({ id: `d${n.id}`, petId: n.pet_id, fecha: n.happened_on, texto: n.text, tipo: 'Diario', ancla: 'diario' })),
-  ].filter((a) => a.fecha && pet[a.petId])
+  ].filter((a) => a.fecha && pet[a.petId] && sigueVigente(a, ahora))
   const clave = (a) => String(a.fecha).slice(0, 10)
   todas.sort((a, b) => (clave(a) < clave(b) ? 1 : clave(a) > clave(b) ? -1 : 0))
   return todas.slice(0, 5).map((a) => ({ ...a, mascota: pet[a.petId] }))
+}
+
+// Lo abierto (por hacer, pendiente, en tratamiento) se queda. Lo hecho o terminado se va a los 7 días
+// y las vacunas y notas del diario a los 30, así el cuadro no crece sin fin (y nunca pasa de 5).
+const DIAS_HECHO = 7
+const DIAS_NOTA = 30
+function sigueVigente(a, ahora) {
+  if (a.resaltar || a.tipo === 'Pendiente') return true
+  const dias = (ahora - aFecha(String(a.fecha).length === 10 ? a.fecha : new Date(a.fecha))) / 86400000
+  return dias <= (a.tipo === 'Hecho' || a.tipo === 'Terminó' ? DIAS_HECHO : DIAS_NOTA)
 }
 
 // Una fila por mascota: cómo va hoy y lo próximo que tiene con fecha
