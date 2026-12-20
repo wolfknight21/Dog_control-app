@@ -5,7 +5,8 @@ const VALIDOS = ['claro', 'oscuro', 'sistema']
 
 // 'claro' | 'oscuro' | 'sistema'
 export function getTheme() {
-  return localStorage.getItem(KEY) || 'sistema'
+  // Sin elección guardada (persona nueva o aún sin entrar) arranca en claro
+  return localStorage.getItem(KEY) || 'claro'
 }
 
 export function setTheme(value) {
