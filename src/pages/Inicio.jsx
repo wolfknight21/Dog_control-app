@@ -58,18 +58,22 @@ export default function Inicio() {
   const panel = useMemo(() => (mascotas && datos ? armarPanel({ mascotas, ...datos }) : null), [mascotas, datos])
 
   async function hecho(ev) {
-    const { data, error } = await supabase.rpc('marcar_hecho', { r: ev.rutina.id })
-    if (error) return setToast('No se pudo anotar. Intenta otra vez.')
-    const fila = data?.[0]
-    // El servidor no anota dos "Hecho" seguidos (30 min) para evitar duplicados entre dos personas.
-    // Si la rutina tiene varias horas y lo que ya estaba cubre otra toma (no es un doble toque de hace
-    // segundos), esta toma sí es nueva: se anota aparte.
-    const otraToma = fila && !fila.nuevo && (ev.rutina.times?.length ?? 0) > 1 && Date.now() - new Date(fila.done_at).getTime() > 2 * 60 * 1000
-    if (otraToma) {
-      const { error: e2 } = await supabase.from('routine_logs').insert({ routine_id: ev.rutina.id, pet_id: ev.petId, owner_id: session.user.id })
-      if (e2) return setToast('No se pudo anotar. Intenta otra vez.')
-      setToast(`${ev.titulo} de ${ev.mascota}: anotado`)
+    const varias = (ev.rutina.times?.length ?? 0) > 1
+    if (varias) {
+      // Rutina con varias horas: el Hecho se guarda con la hora de la toma que se tocó,
+      // así queda marcada esa y no otra, aunque se anote tarde.
+      const { data: ya } = await supabase.from('routine_logs').select('done_at').eq('routine_id', ev.rutina.id).eq('done_at', ev.cuando.toISOString()).limit(1)
+      if (ya?.length) {
+        setToast('Esa toma ya estaba marcada')
+      } else {
+        const { error } = await supabase.from('routine_logs').insert({ routine_id: ev.rutina.id, pet_id: ev.petId, owner_id: session.user.id, done_at: ev.cuando.toISOString() })
+        if (error) return setToast('No se pudo anotar. Intenta otra vez.')
+        setToast(`${ev.titulo} de las ${horaCorta(ev.cuando)}: anotado`)
+      }
     } else {
+      const { data, error } = await supabase.rpc('marcar_hecho', { r: ev.rutina.id })
+      if (error) return setToast('No se pudo anotar. Intenta otra vez.')
+      const fila = data?.[0]
       setToast(fila && !fila.nuevo ? `Ya estaba marcado a las ${horaCorta(fila.done_at)}` : `${ev.titulo} de ${ev.mascota}: anotado`)
     }
     cargar()
