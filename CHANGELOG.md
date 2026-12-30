@@ -4,6 +4,10 @@ Qué cambió en la app en cada versión. Solo cuentan los cambios a la app: los 
 
 Todas las versiones están en [Releases](https://github.com/wolfknight21/Dog_control-app/releases). La más nueva siempre está en [este enlace](https://github.com/wolfknight21/Dog_control-app/releases/latest/download/control-mascotas.apk).
 
+## [apk-30](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-30) · 30/12/2026
+
+- **Cuidados ordenado: tarjeta de perfil, mosaicos y dos columnas sin huecos**
+
 ## [apk-29](https://github.com/wolfknight21/Dog_control-app/releases/tag/apk-29) · 21/12/2026
 
 - **Hecho queda en la toma que se toca; sin efecto ni resaltado al tocar en Android**
