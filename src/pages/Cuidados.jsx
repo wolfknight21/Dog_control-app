@@ -179,7 +179,7 @@ export default function Cuidados() {
       </header>
 
       <div className="cuidados-arriba">
-      <div className="stack">
+      <div className="stack perfil-tarjeta">
       <FotoHeroe ruta={pet.photo_path} nombre={pet.name} />
       {/* Encabezado tipo perfil */}
       <section className="perfil">
@@ -190,7 +190,7 @@ export default function Cuidados() {
           <p className="perfil-stats">
             <span><b>{d.vacunas.length}</b> {d.vacunas.length === 1 ? 'vacuna' : 'vacunas'}</span>
             <span><b>{d.tratamientos.length}</b> {d.tratamientos.length === 1 ? 'tratamiento' : 'tratamientos'}</span>
-            {ultimoPeso && <span><b>{formatoKg(ultimoPeso.kg)}</b></span>}
+            {ultimoPeso && <span><b>{formatoKg(ultimoPeso.kg)}</b> de peso</span>}
           </p>
         </div>
         <Avatar ruta={pet.photo_path} nombre={pet.name} tam={88} anillo />
@@ -200,22 +200,6 @@ export default function Cuidados() {
         <button className="btn btn-ghost" onClick={() => setHoja({ tipo: 'peso' })}>Anotar peso</button>
       </div>
 
-      {/* Atajos de colores a cada sección (teléfono) */}
-      <nav className="mosaicos" aria-label="Ir a">
-        {[
-          ['vacunas', 'Vacunas', `${d.vacunas.length} anotadas`, Jeringa, 'tono-rosa'],
-          ['desparasitacion', 'Desparasitación', `${d.tratamientos.length} anotados`, Pastilla, 'tono-verde'],
-          ['peso', 'Peso', ultimoPeso ? formatoKg(ultimoPeso.kg) : 'Sin pesajes', Bascula, 'tono-ambar'],
-          ['rutinas', 'Rutinas', `${rutinas.length} activas`, Plato, 'tono-azul'],
-        ].map(([ancla, titulo, sub, Icono, tono]) => (
-          <a key={ancla} href={`#${ancla}`} className={`mosaico ${tono}`} onClick={(e) => { e.preventDefault(); document.getElementById(ancla)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
-            <span className="tarjeta-icono"><Icono /></span>
-            <b>{titulo}</b>
-            <span>{sub}</span>
-            <span className="mosaico-flecha" aria-hidden="true">↗</span>
-          </a>
-        ))}
-      </nav>
 
       </div>
 
@@ -259,7 +243,137 @@ export default function Cuidados() {
       </div>
       </div>
 
+      {/* Atajos de colores a cada sección  */}
+      <nav className="mosaicos" aria-label="Ir a">
+        {[
+          ['vacunas', 'Vacunas', `${d.vacunas.length} anotadas`, Jeringa, 'tono-rosa'],
+          ['desparasitacion', 'Desparasitación', `${d.tratamientos.length} anotados`, Pastilla, 'tono-verde'],
+          ['peso', 'Peso', ultimoPeso ? formatoKg(ultimoPeso.kg) : 'Sin pesajes', Bascula, 'tono-ambar'],
+          ['rutinas', 'Rutinas', `${rutinas.length} activas`, Plato, 'tono-azul'],
+        ].map(([ancla, titulo, sub, Icono, tono]) => (
+          <a key={ancla} href={`#${ancla}`} className={`mosaico ${tono}`} onClick={(e) => { e.preventDefault(); document.getElementById(ancla)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
+            <span className="tarjeta-icono"><Icono /></span>
+            <b>{titulo}</b>
+            <span>{sub}</span>
+            <span className="mosaico-flecha" aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </nav>
+
       <div className="cuidados-grid">
+      {/* Columna del día a día */}
+      <div className="cuidados-col">
+      {/* Rutinas */}
+      <Seccion id="rutinas" titulo="Rutinas" accion="+ Rutina" onAccion={() => setHoja({ tipo: 'rutina' })}>
+        {rutinas.length === 0 ? (
+          <div className="atajos">
+            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'comida' })}>+ Comidas</button>
+            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'hidratacion' })}>+ Agua</button>
+            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'bano' })}>+ Baño</button>
+          </div>
+        ) : (
+          <ul className="list">
+            {rutinas.map((r) => {
+              const proxima = proximaDeRutina(r, ultimoLog[r.id])
+              const comida = comidaRestante(r)
+              const Icono = r.kind === 'bano' ? Banera : r.kind === 'comida' ? Plato : Gota
+              const nombre = r.label || (r.kind === 'bano' ? 'Baño' : r.kind === 'comida' ? 'Comida' : 'Agua')
+              const detalle =
+                r.kind === 'bano'
+                  ? [`Cada ${r.every_days} días`, proxima && `${textoDias(diasHasta(proxima))}`.toLowerCase()]
+                  : [r.times.map((h) => h.slice(0, 5)).join(', '), r.amount]
+              return (
+                <li key={r.id} className="row row-doble">
+                  <button className="row-boton row-principal" onClick={() => setHoja({ tipo: 'rutina', inicial: r })} aria-label={`Editar ${nombre}`}>
+                    <span className={`badge badge-${r.kind === 'comida' ? 'ambar' : 'azul'}`}><Icono /></span>
+                    <span className="row-body">
+                      <span className="row-title">{nombre}</span>
+                      <span className="muted">{detalle.filter(Boolean).join(' · ')}</span>
+                      {ultimoLog[r.id] && (
+                        <span className="muted">
+                          Última vez: {fechaCorta(ultimoLog[r.id])}, {horaCorta(ultimoLog[r.id])}
+                          {compartida && d.ultimoPor[r.id] && ` · ${d.ultimoPor[r.id] === uid ? 'tú' : persona(d.ultimoPor[r.id])}`}
+                        </span>
+                      )}
+                      {comida && <span className={comida.quedan <= 5 ? 'texto-alerta' : 'muted'}>{textoComida(comida)}</span>}
+                      {!r.notify && <span className="muted">Sin aviso</span>}
+                    </span>
+                    {r.kind === 'bano' && proxima && <Estado dias={diasHasta(proxima)} />}
+                  </button>
+                  <button className="btn btn-chico btn-ghost" onClick={() => hecho(r)}>Hecho</button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Seccion>
+
+      {/* Recordatorios con día y hora */}
+      <Seccion
+        id="recordatorios"
+        titulo="Recordatorios"
+        accion={d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? `${LIMITE_RECORDATORIOS} de ${LIMITE_RECORDATORIOS}` : '+ Recordatorio'}
+        onAccion={() => (d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? setToast(`Llegaste al máximo de ${LIMITE_RECORDATORIOS} recordatorios pendientes. Marca alguno como listo o bórralo.`) : setHoja({ tipo: 'recordatorio' }))}
+      >
+        {d.recordatorios.length === 0 ? (
+          <Vacio texto="Para algo puntual: una cita, comprar comida, recoger un análisis." />
+        ) : (
+          <ul className="list">
+            {d.recordatorios.map((r) => {
+              const pasado = new Date(r.remind_at) < new Date()
+              return (
+                <li key={r.id} className="row row-doble">
+                  <button className="row-boton row-principal" onClick={() => setHoja({ tipo: 'recordatorio', inicial: r })} aria-label={`Editar ${r.title}`}>
+                    <span className={`badge badge-${pasado ? 'ambar' : 'rosa'}`}><Campana /></span>
+                    <span className="row-body">
+                      <span className="row-title">{r.title}</span>
+                      <span className="muted">{[`${fechaCorta(r.remind_at)}, ${horaCorta(r.remind_at)}`, r.notes].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    {pasado && <span className="punto punto-pronto" title="Ya pasó" />}
+                  </button>
+                  <button className="btn btn-chico btn-ghost" onClick={() => recordatorioListo(r)}>Listo</button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Seccion>
+
+      {/* Diario de salud */}
+      <Seccion id="diario" titulo="Diario de salud" accion="+ Nota" onAccion={() => setHoja({ tipo: 'diario' })}>
+        {d.diario.length === 0 ? (
+          <Vacio texto="Anota lo raro que notes: vómitos, rasquidos, cojera. Le sirve a tu veterinaria y sale en el carné." />
+        ) : (
+          <ul className="list">
+            {d.diario.slice(0, 5).map((n) => (
+              <li key={n.id}>
+                <button className="row row-boton diario-fila" onClick={() => setHoja({ tipo: 'diario', inicial: n })}>
+                  <span className="row-body">
+                    <span className="muted">{fechaCorta(n.happened_on)}</span>
+                    <span className="diario-texto">{n.text}</span>
+                  </span>
+                  {n.photo_path && <FotoDiario ruta={n.photo_path} chica />}
+                  <Flecha />
+                </button>
+              </li>
+            ))}
+            <li className="row">
+              <span className="muted">¿Algo mal escrito? Toca la nota para corregirla o borrarla.</span>
+            </li>
+            {d.diario.length > 5 && (
+              <li className="row">
+                <Link to={`/mascotas/${pet.id}/carne`} className="muted">
+                  {d.diario.length - 5 === 1 ? '1 nota más' : `${d.diario.length - 5} notas más`} en el carné
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
+      </Seccion>
+      </div>
+
+      {/* Columna de salud */}
+      <div className="cuidados-col">
       {/* Vacunas */}
       <Seccion id="vacunas" titulo="Su pauta" accion="+ Vacuna" onAccion={() => setHoja({ tipo: 'vacuna' })}>
         {vacunas.length === 0 ? (
@@ -352,114 +466,7 @@ export default function Cuidados() {
         )}
         {pesos.length === 1 && <p className="muted">Con dos pesajes o más verás aquí cómo cambia su peso.</p>}
       </Seccion>
-
-      {/* Diario de salud */}
-      <Seccion id="diario" titulo="Diario de salud" accion="+ Nota" onAccion={() => setHoja({ tipo: 'diario' })}>
-        {d.diario.length === 0 ? (
-          <Vacio texto="Anota lo raro que notes: vómitos, rasquidos, cojera. Le sirve a tu veterinaria y sale en el carné." />
-        ) : (
-          <ul className="list">
-            {d.diario.slice(0, 5).map((n) => (
-              <li key={n.id}>
-                <button className="row row-boton diario-fila" onClick={() => setHoja({ tipo: 'diario', inicial: n })}>
-                  <span className="row-body">
-                    <span className="muted">{fechaCorta(n.happened_on)}</span>
-                    <span className="diario-texto">{n.text}</span>
-                  </span>
-                  {n.photo_path && <FotoDiario ruta={n.photo_path} chica />}
-                  <Flecha />
-                </button>
-              </li>
-            ))}
-            <li className="row">
-              <span className="muted">¿Algo mal escrito? Toca la nota para corregirla o borrarla.</span>
-            </li>
-            {d.diario.length > 5 && (
-              <li className="row">
-                <Link to={`/mascotas/${pet.id}/carne`} className="muted">
-                  {d.diario.length - 5 === 1 ? '1 nota más' : `${d.diario.length - 5} notas más`} en el carné
-                </Link>
-              </li>
-            )}
-          </ul>
-        )}
-      </Seccion>
-
-      {/* Recordatorios con día y hora */}
-      <Seccion
-        id="recordatorios"
-        titulo="Recordatorios"
-        accion={d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? `${LIMITE_RECORDATORIOS} de ${LIMITE_RECORDATORIOS}` : '+ Recordatorio'}
-        onAccion={() => (d.recordatoriosTotal >= LIMITE_RECORDATORIOS ? setToast(`Llegaste al máximo de ${LIMITE_RECORDATORIOS} recordatorios pendientes. Marca alguno como listo o bórralo.`) : setHoja({ tipo: 'recordatorio' }))}
-      >
-        {d.recordatorios.length === 0 ? (
-          <Vacio texto="Para algo puntual: una cita, comprar comida, recoger un análisis." />
-        ) : (
-          <ul className="list">
-            {d.recordatorios.map((r) => {
-              const pasado = new Date(r.remind_at) < new Date()
-              return (
-                <li key={r.id} className="row row-doble">
-                  <button className="row-boton row-principal" onClick={() => setHoja({ tipo: 'recordatorio', inicial: r })} aria-label={`Editar ${r.title}`}>
-                    <span className={`badge badge-${pasado ? 'ambar' : 'rosa'}`}><Campana /></span>
-                    <span className="row-body">
-                      <span className="row-title">{r.title}</span>
-                      <span className="muted">{[`${fechaCorta(r.remind_at)}, ${horaCorta(r.remind_at)}`, r.notes].filter(Boolean).join(' · ')}</span>
-                    </span>
-                    {pasado && <span className="punto punto-pronto" title="Ya pasó" />}
-                  </button>
-                  <button className="btn btn-chico btn-ghost" onClick={() => recordatorioListo(r)}>Listo</button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Seccion>
-
-      {/* Rutinas */}
-      <Seccion id="rutinas" titulo="Rutinas" accion="+ Rutina" onAccion={() => setHoja({ tipo: 'rutina' })}>
-        {rutinas.length === 0 ? (
-          <div className="atajos">
-            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'comida' })}>+ Comidas</button>
-            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'hidratacion' })}>+ Agua</button>
-            <button className="chip" onClick={() => setHoja({ tipo: 'rutina', tipoRutina: 'bano' })}>+ Baño</button>
-          </div>
-        ) : (
-          <ul className="list">
-            {rutinas.map((r) => {
-              const proxima = proximaDeRutina(r, ultimoLog[r.id])
-              const comida = comidaRestante(r)
-              const Icono = r.kind === 'bano' ? Banera : r.kind === 'comida' ? Plato : Gota
-              const nombre = r.label || (r.kind === 'bano' ? 'Baño' : r.kind === 'comida' ? 'Comida' : 'Agua')
-              const detalle =
-                r.kind === 'bano'
-                  ? [`Cada ${r.every_days} días`, proxima && `${textoDias(diasHasta(proxima))}`.toLowerCase()]
-                  : [r.times.map((h) => h.slice(0, 5)).join(', '), r.amount]
-              return (
-                <li key={r.id} className="row row-doble">
-                  <button className="row-boton row-principal" onClick={() => setHoja({ tipo: 'rutina', inicial: r })} aria-label={`Editar ${nombre}`}>
-                    <span className={`badge badge-${r.kind === 'comida' ? 'ambar' : 'azul'}`}><Icono /></span>
-                    <span className="row-body">
-                      <span className="row-title">{nombre}</span>
-                      <span className="muted">{detalle.filter(Boolean).join(' · ')}</span>
-                      {ultimoLog[r.id] && (
-                        <span className="muted">
-                          Última vez: {fechaCorta(ultimoLog[r.id])}, {horaCorta(ultimoLog[r.id])}
-                          {compartida && d.ultimoPor[r.id] && ` · ${d.ultimoPor[r.id] === uid ? 'tú' : persona(d.ultimoPor[r.id])}`}
-                        </span>
-                      )}
-                      {comida && <span className={comida.quedan <= 5 ? 'texto-alerta' : 'muted'}>{textoComida(comida)}</span>}
-                      {!r.notify && <span className="muted">Sin aviso</span>}
-                    </span>
-                    {r.kind === 'bano' && proxima && <Estado dias={diasHasta(proxima)} />}
-                  </button>
-                  <button className="btn btn-chico btn-ghost" onClick={() => hecho(r)}>Hecho</button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Seccion>
+      </div>
       </div>
 
       <p className="nota">

@@ -729,7 +729,7 @@ a.btn { text-decoration: none; }
   .cuidados-arriba .perfil .avatar { display: none; }
 }
 @media (min-width: 768px) {
-  .foto-heroe, .mosaicos { display: none; }
+  .foto-heroe { display: none; }
   .perfil-nombre.titulo-grande { font-size: 32px; }
 }
 
@@ -896,3 +896,58 @@ a.tarjeta-resumen:focus-visible { outline: 3px solid var(--acento); outline-offs
 html, body, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important; }
 a, button, .row-boton, .informe-tabla tbody tr { touch-action: manipulation; }
 :focus:not(:focus-visible) { outline: none; }
+
+/* Cuidados ordenado ---------------------------------------------------------------
+   Arriba: tarjeta del perfil y, a su lado, el resumen; las dos del mismo alto.
+   Luego cuatro mosaicos de colores y dos columnas que no dejan huecos:
+   día a día (rutinas, recordatorios, diario) y salud (vacunas, tratamientos, peso). */
+.cuidados-col { display: contents; }
+
+@media (min-width: 768px) {
+  .cuidados-arriba { align-items: stretch; }
+  .perfil-tarjeta {
+    justify-content: space-between;
+    padding: var(--s-24); border-radius: var(--r-lg);
+    background: var(--surface); box-shadow: 0 0 0 1px var(--line);
+  }
+  .perfil-tarjeta .perfil { flex-direction: row-reverse; justify-content: flex-end; align-items: center; }
+  .perfil-tarjeta .perfil .avatar { --tam: 96px !important; width: 96px; height: 96px; }
+  .perfil-stats { display: flex; flex-wrap: wrap; gap: var(--s-8) var(--s-16); }
+  .cuidados-arriba > .stack:last-child { gap: var(--s-12); justify-content: space-between; }
+  .cuidados-arriba > .stack:last-child > * { flex: 1 1 auto; }
+  .cuidados-arriba .resumen { display: flex; flex-direction: column; justify-content: center; }
+
+  .mosaicos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-16); }
+  .mosaico { min-height: 120px; padding: var(--s-16); }
+
+  .cuidados-grid { align-items: start; }
+  .cuidados-col { display: flex; flex-direction: column; gap: var(--s-32); min-width: 0; }
+}
+.row-boton { border-radius: var(--r-sm); }
+@media (min-width: 768px) {
+  /* Los números del perfil como tres casillas iguales, llenan la tarjeta sin huecos */
+  .perfil-tarjeta .perfil { align-items: flex-start; }
+  .perfil-tarjeta .perfil .avatar { --tam: 112px !important; width: 112px; height: 112px; }
+  .perfil-tarjeta .perfil-stats {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-8);
+    margin-top: var(--s-12); font-size: 12px; color: var(--text-muted);
+  }
+  .perfil-tarjeta .perfil-stats span {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: var(--s-12); border-radius: var(--r-md); background: var(--bg);
+  }
+  .perfil-tarjeta .perfil-stats b { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-24); line-height: 1; color: var(--text); }
+}
+@media (min-width: 768px) {
+  /* Foto y nombre arriba; las tres casillas a todo lo ancho de la tarjeta */
+  .perfil-tarjeta .perfil { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s-16); row-gap: var(--s-4); align-items: center; }
+  .perfil-tarjeta .perfil-info { display: contents; }
+  .perfil-tarjeta .perfil .avatar { grid-column: 1; grid-row: 1 / span 3; }
+  .perfil-tarjeta .perfil-info > * { grid-column: 2; }
+  .perfil-tarjeta .perfil-info > .perfil-stats { grid-column: 1 / -1; margin-top: var(--s-16); }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .perfil-tarjeta .perfil .avatar { --tam: 88px !important; width: 88px; height: 88px; }
+}
+@media (min-width: 768px) { .perfil-tarjeta .perfil-stats b { white-space: nowrap; } }
+@media (min-width: 768px) and (max-width: 1099px) { .perfil-tarjeta .perfil-stats b { font-size: var(--fs-18); } }
